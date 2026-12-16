@@ -26,7 +26,7 @@ Open [127.0.0.1:4187](http://127.0.0.1:4187/?lang=en).
 
 ## Thanks
 
-[Nathan Chen](https://nathanchen.me/) inspired the mobile menu and [Nat Friedman](https://nat.org/) the narrow, left-aligned layout.
+Thanks to [Nathan Chen](https://nathanchen.me/) and [Nat Friedman](https://nat.org/) for the inspiration. Nathan was also part of the reason I decided to build this site.
 
 The particles are adapted from Dirk Brockmann’s [Swårmalätørs](https://www.complexity-explorables.org/explorables/swarmalators/) under [CC BY 4.0](web/vendor/swarmalators/LICENCE).
 

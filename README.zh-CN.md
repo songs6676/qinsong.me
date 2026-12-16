@@ -26,7 +26,7 @@ python -m http.server 4187 --bind 127.0.0.1 --directory web
 
 ## 致谢
 
-手机下拉菜单的灵感来自 [Nathan Chen](https://nathanchen.me/)，正文的窄栏和左对齐排版参考了 [Nat Friedman](https://nat.org/)。
+感谢 [Nathan Chen](https://nathanchen.me/) 和 [Nat Friedman](https://nat.org/) 给我的启发。Nathan 也在一定程度上激励了我去做这个网站。
 
 粒子效果改编自 Dirk Brockmann 的 [Swårmalätørs](https://www.complexity-explorables.org/explorables/swarmalators/)，沿用 [CC BY 4.0](web/vendor/swarmalators/LICENCE)。
 

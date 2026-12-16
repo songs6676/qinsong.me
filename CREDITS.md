@@ -22,7 +22,7 @@ The local workflow uses [Obsidian](https://obsidian.md/) conventions, [PyYAML](h
 
 ## Design references · 设计参考
 
-- [Nat Friedman](https://nat.org/) and [Nathan Chen](https://nathanchen.me/) influenced the reading column, lists and mobile drop-down menu. 正文起点、列表层级和手机下拉导航。
+- I drew inspiration from the personal sites of [Nathan Chen](https://nathanchen.me/) and [Nat Friedman](https://nat.org/). Nathan was also part of the reason I decided to build this site. 两人的个人网站都给了我启发。Nathan 也在一定程度上激励了我去做这个网站。
 - [Quartz](https://quartz.jzhao.xyz/) and [Andy’s Working Notes](https://notes.andymatuschak.org/) informed the three-column reader and link previews you can move into. 三栏阅读和能移入、滚动的链接预览。
 - Bartosz Ciechanowski’s [Mechanical Watch](https://ciechanow.ski/mechanical-watch/) inspired putting an experiment beside the paragraph that asks the question. 在提问的地方直接动手尝试。
 - [Maggie Appleton’s Library](https://maggieappleton.com/library) was an early reference for browsing works by their covers. 选作品时参考过的封面展示方式。
