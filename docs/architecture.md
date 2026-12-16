@@ -10,7 +10,8 @@ flowchart TD
     Q --> B["Link filtering and translations"]
     B --> L["output/reader/workbench · local preview"]
     L --> P["tools/preview.py"]
-    L -->|"bundled examples only"| W["web/workbench · static example"]
+    L -->|"bundled examples only"| D["output/example · local demo"]
+    W["web/workbench · published notes"]
     W --> R["web/app.mjs → notes/reader.mjs"]
     P --> R
     R --> A["Article and experiment"]
@@ -48,12 +49,12 @@ python -X utf8 tools/check.py
 python -X utf8 tools/preview.py --port 4188
 ```
 
-Open [the local preview](http://127.0.0.1:4188/#about). The preview watches Markdown changes and uses the local index. Stop with Ctrl+C. The checks cover Python selection and export behavior, JavaScript modules, interactions and the checked-in sample graph.
+Open [the local preview](http://127.0.0.1:4188/#about). It watches the three example notes by default. Stop with Ctrl+C. The static site in `web/` contains the published articles. Its index and rendered pages are separate from the editable examples.
 
-打开[本地预览](http://127.0.0.1:4188/#about)。预览服务会检查 Markdown 的变化，使用本地构建的索引。按 Ctrl+C 停止。测试覆盖收录和导出逻辑、前端交互与仓库示例图谱。
+打开[本地预览](http://127.0.0.1:4188/#about)。预览服务默认监听三篇 Markdown 示例，按 Ctrl+C 停止。`web/` 存放已发布的笔记索引和渲染后的正文，独立于这些可编辑的示例。
 
 - `python -X utf8 tools/publish_notes.py` builds local files once. 只构建一次，结果留在 `output/`。
-- `python -X utf8 tools/rebuild_examples.py` refreshes the bundled static demo. It requires the three named examples and complete translations. Only run it to update the repository’s samples. 只有要更新仓库附带的三篇示例时才使用。它会核对输入目录、文件名和翻译完整性，再更新 `web/`。
+- `python -X utf8 tools/rebuild_examples.py` builds the three examples in `output/example/` and leaves the published articles intact. 三篇示例单独生成到本地目录，不覆盖已发布的笔记。
 
 ## Local vault · 本地笔记库
 

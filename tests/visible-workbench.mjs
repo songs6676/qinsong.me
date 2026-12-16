@@ -37,8 +37,11 @@ assert.deepEqual(generatedFiles("assets/"), assets);
 const home = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
 assert.match(home, /id="about-topics"/);
 
-// Projects/qinsong.me/About.md is an input to the preview only.
+// About is rendered separately and never indexed as a note.
 assert(!Object.keys(notes).some((id) => id.startsWith("projects/")));
 assert.match(home, /id="about-hello"/);
-assert.equal(Object.keys(notes).length, 3);
+for (const [, links] of home.matchAll(/data-notes="([^"]+)"/g)) {
+  const list = JSON.parse(links.replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
+  for (const id of list) assert(Object.hasOwn(notes, id), id);
+}
 for (const note of Object.values(notes)) assert.ok(note.titleEn);

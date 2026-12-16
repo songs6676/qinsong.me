@@ -1,7 +1,7 @@
-"""Refresh the checked-in reader from the bundled examples only."""
+"""Build a standalone sample site under output/ without touching the published reader."""
 import json
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copytree, ignore_patterns
 
 from site_paths import CONTENT, LIBRARY, OUTPUT, VAULT, WEB
 from note_selection import WebsiteSelection
@@ -21,13 +21,15 @@ def main():
         raise SystemExit("Complete the sample translations before updating the demo.")
     manifest = LIBRARY / "notes.mjs"
     notes = json.loads(manifest.read_text(encoding="utf-8").removeprefix("export default ").strip().removesuffix(";"))
-    target = WEB / "workbench"
+    demo = OUTPUT / "example"
+    copytree(WEB, demo, ignore=ignore_patterns("workbench", "index.html"), dirs_exist_ok=True)
+    target = demo / "workbench"
     (target / "pages").mkdir(exist_ok=True, parents=True)
     for item in notes.values():
         page = Path("pages") / (item["file"] + ".json")
         copyfile(LIBRARY / page, target / page)
     copyfile(manifest, target / "notes.mjs")
-    (WEB / "index.html").write_text(homepage(), encoding="utf-8", newline="\n")
+    (demo / "index.html").write_text(homepage(), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

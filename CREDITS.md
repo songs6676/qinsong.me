@@ -2,9 +2,9 @@
 
 [README](README.md) · [Artwork sources / 封面来源](docs/cover-sources.md)
 
-Qinsong (Song) built this site together with [OpenAI Codex](https://openai.com/codex/). Song chose the content, art direction and interactions. Codex helped write and refactor the code, test the experience, prepare the demo and document the project. GPT translated the sample notes.
+Qinsong (Song) built this site together with [OpenAI Codex](https://openai.com/codex/). Song chose the content, art direction and interactions. Codex helped write and refactor the code, test the experience, prepare the demo and document the project. GPT translated the notes into English.
 
-这个网站由我和 OpenAI Codex 一起完成。我决定内容、审美和交互取舍，Codex 参与了实现、重构、测试、演示制作和文档整理。示例笔记的英文译文由 GPT 完成。
+这个网站由我和 OpenAI Codex 一起完成。我决定内容、审美和交互取舍，Codex 参与了实现、重构、测试、演示制作和文档整理。笔记的英文译文由 GPT 完成。
 
 ## Code and research · 代码与研究
 
@@ -33,6 +33,6 @@ The local workflow uses [Obsidian](https://obsidian.md/) conventions, [PyYAML](h
 
 The [MIT license](LICENSE) applies to original project code. Third-party material retains its own terms, including CC BY 4.0 for the Swarmalators adaptation. Retain the applicable notices and credit the original authors when reusing those parts.
 
-Personal writing, translations, screenshots and recordings are outside the code license. The three short samples illustrate the reader. The [source list](docs/cover-sources.md) records the artwork used on the personal site. The repository draws its demo covers in code. Titles, platform marks and artwork belong to their respective owners. No affiliation or endorsement is implied.
+Personal writing, translations, screenshots and recordings are outside the code license. The published articles are in [web/workbench](web/workbench). Three editable [examples](content/example) illustrate the build process. The [source list](docs/cover-sources.md) records the artwork used on the personal site. The repository draws its demo covers in code. Titles, platform marks and artwork belong to their respective owners. No affiliation or endorsement is implied.
 
-MIT 许可适用于本项目的原创代码。第三方内容沿用各自的许可，复用时请保留对应说明并署名。个人文字、译文、截图和录屏不在代码许可范围内。仓库中的三篇短文仅用于演示。个人网站所用封面、海报及平台标志的权利归各自权利人。
+MIT 许可适用于本项目的原创代码。第三方内容沿用各自的许可，复用时请保留对应说明并署名。个人文字、译文、截图和录屏不在代码许可范围内。仓库包含已发布的笔记，另有三篇可编辑的示例用于演示构建流程。个人网站所用封面、海报及平台标志的权利归各自权利人。

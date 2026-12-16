@@ -88,7 +88,7 @@ export const topicGroups = {
   perception: mindWorks,
   consciousness: mindWorks,
 };
-export const referenced = { "thoughts/颜色与命名": ["13", "21"] };
+export const referenced = { "thoughts/thought-experiments/虚假的体验": ["13", "21"] };
 export const tints = {
   "04": "72 146 176",
   "05": "226 172 97",
