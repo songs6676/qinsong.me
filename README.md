@@ -1,6 +1,6 @@
 # qinsong.me
 
-[中文](README.zh-CN.md) · [Run locally](#run-locally) · [How it works](docs/architecture.md) · [Credits](CREDITS.md)
+[中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Credits](CREDITS.md)
 
 ![A swarm of colored dots turns beside the words Song, The world I see](docs/song-en.gif)
 
@@ -8,33 +8,26 @@ I’m Qinsong. You can call me Song. I built this personal site together with **
 
 ## Run locally
 
-The public demo ships with three linked sample notes in Chinese and English. Python’s built-in HTTP server is enough to try it.
-
 ```sh
-git clone https://github.com/songs6676/qinsong.me.git
-cd qinsong.me
 python -m http.server 4187 --bind 127.0.0.1 --directory web
 ```
 
-Open [English](http://127.0.0.1:4187/?lang=en#about) or [中文](http://127.0.0.1:4187/?lang=zh#about). Use `python3` if that’s the name of Python 3 on your system.
+Open [127.0.0.1:4187](http://127.0.0.1:4187/?lang=en).
 
-![The public Favorites shelf uses geometric covers drawn by the browser](docs/shelf-en.png)
+## Code
 
-The examples were written for this repository. The personal vault stays local. The shelf uses original SVG designs for the demo. [Artwork sources](docs/cover-sources.md) identifies the editions and posters on the personal site.
-
-## Read the code
-
-Start in [web/app.mjs](web/app.mjs) at `applyRoute()`. The browser runs ES modules directly. The [architecture guide](docs/architecture.md) traces a click through the reader and explains how to rebuild the examples or preview selected Obsidian notes.
-
-| What to explore | Start here |
+| Feature | Source |
 | --- | --- |
-| How the dots move and change color | [Scene](web/particles/scene.mjs) · [Swarmalators](web/particles/swarmalators.mjs) |
-| How a note connects to the graph | [Reader](web/notes/reader.mjs) · [Graph](web/notes/quartz-graph.mjs) |
-| How the color experiment works | [Thought experiment](web/notes/thought-experiments.mjs) |
-| How books appear in a topic card | [Topics](web/about-topics.mjs) · [Works](web/collections/works.mjs) |
+| Navigation | [Routes](web/app.mjs) · [Menu](web/navigation.mjs) |
+| Particles | [Scene](web/particles/scene.mjs) · [Swarmalators](web/particles/swarmalators.mjs) |
+| Color picker | [Palette](web/theme/theme-picker.mjs) · [Colors](web/theme/theme-colors.mjs) |
+| Notes | [Reader](web/notes/reader.mjs) · [Graph](web/notes/quartz-graph.mjs) · [Experiment](web/notes/thought-experiments.mjs) |
+| Favorites | [Gallery](web/collections/collection.mjs) · [Works](web/collections/works.mjs) |
 
 ## Thanks
 
-The particles grew out of Dirk Brockmann’s [Swårmalätørs](https://www.complexity-explorables.org/explorables/swarmalators/). [Quartz](https://quartz.jzhao.xyz/), [Quartz Community Graph](https://github.com/quartz-community/graph) and [D3](https://d3js.org/) made the linked reader possible. [Nathan Chen](https://nathanchen.me/), [Nat Friedman](https://nat.org/), [Andy Matuschak](https://notes.andymatuschak.org/) and [Bartosz Ciechanowski](https://ciechanow.ski/mechanical-watch/) shaped how I thought about reading and interacting on the same page.
+[Nathan Chen](https://nathanchen.me/) inspired the mobile menu and [Nat Friedman](https://nat.org/) the narrow, left-aligned layout.
 
-See [Credits](CREDITS.md) for the research, adaptations, design references and third-party notices. Original code is [MIT licensed](LICENSE). The Swarmalators adaptation retains [CC BY 4.0](web/vendor/swarmalators/LICENCE). Personal writing, translations and media are outside the code license.
+The particles are adapted from Dirk Brockmann’s [Swårmalätørs](https://www.complexity-explorables.org/explorables/swarmalators/) under [CC BY 4.0](web/vendor/swarmalators/LICENCE).
+
+[MIT license for original code](LICENSE) · [Full credits and third-party licenses](CREDITS.md)
