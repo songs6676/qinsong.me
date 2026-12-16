@@ -6,12 +6,6 @@
 
 I’m Qinsong. You can call me Song. I built this bilingual personal site together with **[OpenAI Codex](https://openai.com/codex/)**.
 
-Here’s a question I wanted the site to let you try. If we both point to the same strawberry when someone says “red,” how would we know whether we see the same color?
-
-Open **The world I see → Red and Green** and press **⇄**. The dots trade colors. The words stay put. Follow the link at the bottom of each note and you’ll end up back at the experiment.
-
-![Red and Green after the swap, with a three-node graph and a backlink to Inverted Qualia](docs/reader-en.png)
-
 ## Run locally
 
 The public demo ships with three linked sample notes in Chinese and English. Python’s built-in HTTP server is enough to try it.
