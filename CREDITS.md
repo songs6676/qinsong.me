@@ -18,7 +18,7 @@ Qinsong (Song) built this site together with [OpenAI Codex](https://openai.com/c
 | Mike Bostock and contributors, [D3 7.9.0](https://github.com/d3/d3/tree/v7.9.0) | [Local browser bundle](web/vendor/quartz-graph/d3-7.9.0.min.js) loaded on demand by the graph. 图谱按需加载。 | [ISC](web/vendor/quartz-graph/D3-LICENSE.txt) |
 | Quartz Community, [Obsidian Plugin Excalidraw 1.1.1](https://www.npmjs.com/package/@quartz-community/obsidian-plugin-excalidraw/v/1.1.1) | [Patch](quartz/patches/%40quartz-community%2Bobsidian-plugin-excalidraw%2B1.1.1.patch) for drawing links. The sample exporter skips standalone drawing notes. 保留绘图链接适配，示例筛选器跳过独立画板。 | [MIT](licenses/Quartz-Excalidraw.txt) |
 
-The local workflow uses [Obsidian](https://obsidian.md/) conventions, [PyYAML](https://pyyaml.org/), [markdown-it-py](https://github.com/executablebooks/markdown-it-py), [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/) and [Bleach](https://github.com/mozilla/bleach). The recordings were prepared with [Playwright](https://playwright.dev/) and [FFmpeg](https://ffmpeg.org/).
+The local workflow uses [Obsidian](https://obsidian.md/) conventions, [PyYAML](https://pyyaml.org/), [markdown-it-py](https://github.com/executablebooks/markdown-it-py), [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/), [lxml](https://lxml.de/) and [Bleach](https://github.com/mozilla/bleach). The recordings were prepared with [Playwright](https://playwright.dev/) and [FFmpeg](https://ffmpeg.org/).
 
 ## Design references · 设计参考
 
