@@ -1,6 +1,6 @@
 # qinsong.me
 
-[Website](https://qinsong-me.songs061207.workers.dev/) · [Architecture](docs/architecture.md) · [Credits](CREDITS.md)
+[Website](https://qinsong-me.songs061207.workers.dev/) · [Code](#code) · [Credits](CREDITS.md)
 
 ![A swarm of colored dots turns beside the words Song, The world I see](docs/song-en.gif)
 
@@ -16,6 +16,8 @@ Open [127.0.0.1:4187](http://127.0.0.1:4187/?lang=en).
 
 ## Code
 
+The browser runs the modules in [web/](web/) directly. The URL hash selects a view. Search, backlinks and the graph share [one index](web/workbench/notes.mjs), and the [reader](web/notes/article.mjs) loads each note on demand.
+
 | Feature | Source |
 | --- | --- |
 | Navigation | [Routes](web/app.mjs) · [Menu](web/navigation.mjs) |
@@ -23,6 +25,25 @@ Open [127.0.0.1:4187](http://127.0.0.1:4187/?lang=en).
 | Color picker | [Palette](web/theme/theme-picker.mjs) · [Colors](web/theme/theme-colors.mjs) |
 | Notes | [Reader](web/notes/reader.mjs) · [Graph](web/notes/quartz-graph.mjs) · [Experiment](web/notes/thought-experiments.mjs) |
 | Favorites | [Gallery](web/collections/collection.mjs) · [Works](web/collections/works.mjs) |
+
+<details>
+<summary>Build notes from Markdown or an Obsidian vault</summary>
+
+The static site above includes the published notes. To edit the [three examples](content/example/) locally, use Python 3.12, Node.js 24, npm 11 and Git. In a Python virtual environment, run these commands from the repository root. Run the first two only once.
+
+```sh
+python -m pip install -r requirements.txt
+python -X utf8 tools/setup_quartz.py
+python -X utf8 tools/preview.py --port 4188
+```
+
+The [local preview](http://127.0.0.1:4188/#about) watches for edits. The [exporter](tools/publish_notes.py) renders [selected notes](tools/note_selection.py) with Quartz and writes the index and articles to `output/reader/workbench/`. The published files in `web/` stay untouched.
+
+- To use your own vault, set `QINSONG_VAULT` to its path outside this repository before starting the preview. Set `website: true` in a note’s frontmatter to include it. Add `website_reference: true` to list it under References.
+- About reads [two separate outlines](content/example/Workbench/Projects/qinsong.me/). Put approved images in `content/Assets/`.
+- For an external vault, put translations in `output/notes.en.json` using [this format](content/notes.en.json). Check `output/pending-translations.json` for missing passages. Keep `output/` private.
+
+</details>
 
 ## Thanks
 
