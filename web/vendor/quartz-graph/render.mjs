@@ -1,0 +1,262 @@
+/* Quartz Community Graph v1.0.3, MIT. Source: https://github.com/quartz-community/graph/blob/v1.0.3/src/components/scripts/graph.inline.ts
+   Quartz D3 force, drag and zoom behaviours, adapted for local notes.
+   Canvas 2D shares geometry with the homepage hand-off and paints on demand. */
+export function renderGraph(graph, { slug, navigate, signal, layout, preview }) {
+  const { d3 } = window;
+  const { overview } = layout;
+  const width = graph.offsetWidth, height = graph.offsetHeight;
+  const canvas = document.createElement("canvas");
+  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(width*ratio);
+  canvas.height = Math.round(height*ratio);
+  canvas.style.width = width+"px";
+  canvas.style.height = height+"px";
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D unavailable");
+  ctx.scale(canvas.width/width,canvas.height/height);
+  graph.replaceChildren(canvas);
+
+  const styles = getComputedStyle(graph);
+  const ink = styles.getPropertyValue("--dark").trim();
+  const surface = styles.getPropertyValue("--light").trim();
+  const nodes = layout.nodes.map(point => ({
+    point, id:point.id,
+    x:(point.x ?? Math.random()*width)-width/2,
+    y:(point.y ?? Math.random()*height)-height/2
+  }));
+  const byId = new Map(nodes.map(n=>[n.id,n]));
+  const links = layout.links.map(([a,b])=>({source:byId.get(a.id),target:byId.get(b.id)}));
+  const simulation = d3.forceSimulation(nodes);
+  if (overview) {
+    simulation.force("charge",d3.forceManyBody().strength(-2).distanceMax(48))
+      .force("x",d3.forceX(n=>n.point.x-width/2).strength(.12))
+      .force("y",d3.forceY(n=>n.point.y-height/2).strength(.12))
+      .force("link",d3.forceLink(links).distance(28).strength(.12))
+      .force("collide",d3.forceCollide(n=>n.point.radius+2.2).iterations(2));
+  } else {
+    simulation.force("charge",d3.forceManyBody().strength(-50))
+      .force("center",d3.forceCenter().strength(.3))
+      .force("link",d3.forceLink(links).distance(30))
+      .force("collide",d3.forceCollide(n=>n.point.radius+1).iterations(3));
+  }
+
+  let hoveredNodeId = null, category = "";
+  let dragStartTime = 0, dragged = false, dragging = false;
+  let currentTransform = d3.zoomIdentity;
+  let paintFrame = 0;
+  function schedulePaint() {
+    if (!paintFrame && !signal.aborted) paintFrame = requestAnimationFrame(paint);
+  }
+
+  // Use the actual Quartz positions during a transition, including user zoom.
+  function capture() {
+    for (const n of nodes) {
+      const p = n.point;
+      p.screenX = currentTransform.applyX(n.x + width/2);
+      p.screenY = currentTransform.applyY(n.y + height/2);
+      p.screenRadius = p.radius * currentTransform.k;
+      p.visible = p.screenX >= 0 && p.screenX <= width && p.screenY >= 0 && p.screenY <= height;
+    }
+  }
+
+  // Measure titles only as they become visible. Keep their font size constant
+  // under zoom, with space reserved for controls, nodes and earlier captions.
+  const labelOrder = [...layout.nodes].sort((a,b)=>b.radius-a.radius);
+  function labels() {
+    const k = currentTransform.k;
+    if (!hoveredNodeId && k <= 1.55) return;
+    const occupied = [{left:width-64,right:width,top:0,bottom:34}];
+    if (!hoveredNodeId) {
+      for (const p of labelOrder) {
+        const r=p.screenRadius+3, x=p.screenX, y=p.screenY;
+        occupied.push({left:x-r,right:x+r,top:y-r,bottom:y+r});
+      }
+    }
+    ctx.font = "13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = surface;
+    ctx.fillStyle = ink;
+    for (const p of labelOrder) {
+      const focus = p.id === hoveredNodeId;
+      if (!p.visible || (!focus && (hoveredNodeId || p.alpha < .5))) continue;
+      if (!p.caption) {
+        p.caption = p.title;
+        while (p.caption.length > 2 && ctx.measureText(p.caption).width > width-12)
+          p.caption = p.caption.slice(0,-2)+"…";
+        p.half = ctx.measureText(p.caption).width/2+4;
+      }
+      const cx = Math.max(p.half,Math.min(width-p.half,p.screenX));
+      const left = cx-p.half, right = cx+p.half, dy=p.screenRadius+14;
+      for (const cy of [p.screenY-dy,p.screenY+dy]) {
+        const top = cy-10, bottom = cy+10;
+        if (top<0 || bottom>height) continue;
+        if (!focus && occupied.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top)) continue;
+        ctx.globalAlpha = focus ? 1 : Math.min(.92,k-1.55);
+        ctx.strokeText(p.caption,cx,cy);
+        ctx.fillText(p.caption,cx,cy);
+        occupied.push({left,right,top,bottom});
+        break;
+      }
+    }
+  }
+
+  function paint() {
+    paintFrame = 0;
+    if (signal.aborted) return;
+    capture();
+    ctx.clearRect(0,0,width,height);
+    const adjacent = new Set([hoveredNodeId]);
+    ctx.lineWidth = currentTransform.k;
+    for (const [a,b] of layout.links) {
+      const active = a.id === hoveredNodeId || b.id === hoveredNodeId;
+      if (active) { adjacent.add(a.id); adjacent.add(b.id); }
+      const dim = category && a.group.name !== category && b.group.name !== category;
+      ctx.globalAlpha = hoveredNodeId ? (active ? 1 : .2) : dim ? .12 : 1;
+      ctx.strokeStyle = active ? a.tint : layout.line;
+      ctx.beginPath();
+      ctx.moveTo(a.screenX,a.screenY);
+      ctx.lineTo(b.screenX,b.screenY);
+      ctx.stroke();
+    }
+    for (const p of layout.nodes) {
+      p.alpha = hoveredNodeId ? (adjacent.has(p.id) ? 1 : .2) : category && category !== p.group.name ? .13 : 1;
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.tint;
+      ctx.beginPath();
+      ctx.arc(p.screenX,p.screenY,p.screenRadius,0,Math.PI*2);
+      ctx.fill();
+    }
+    labels();
+    ctx.globalAlpha = 1;
+  }
+
+  // Share the hit test for hover, drag and tap even on a zoomed graph.
+  function pick(x,y) {
+    const px=currentTransform.invertX(x)-width/2;
+    const py=currentTransform.invertY(y)-height/2;
+    let nearest=null, distance=Infinity;
+    for (const n of nodes) {
+      const d = Math.hypot(px-n.x,py-n.y);
+      if (d<distance && d<=n.point.radius+5/currentTransform.k) {
+        nearest=n;
+        distance=d;
+      }
+    }
+    return nearest;
+  }
+  function hover(node,e) {
+    const id = node?.id ?? null;
+    if (dragging || id === hoveredNodeId) return;
+    if (hoveredNodeId) preview?.leaveNode(hoveredNodeId,e.clientX,e.clientY);
+    hoveredNodeId = id;
+    canvas.classList.toggle("over-node",!!node);
+    if (node && id !== slug) preview?.overNode(id,canvas,e.clientX,e.clientY);
+    schedulePaint();
+  }
+  canvas.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    hover(pick(...d3.pointer(e,canvas)),e);
+  }, {signal});
+  canvas.addEventListener("pointerleave", e => hover(null,e), {signal});
+
+  const dragSubject = event => pick(event.x,event.y);
+
+  const dragStarted = function (event) {
+    preview?.dismiss();
+    if (!event.active) simulation.alphaTarget(1).restart();
+    event.subject.fx = event.subject.x;
+    event.subject.fy = event.subject.y;
+    const mouseSimX = (event.x - currentTransform.x) / currentTransform.k - width / 2;
+    const mouseSimY = (event.y - currentTransform.y) / currentTransform.k - height / 2;
+    event.subject.__dragOffset = {
+      x: mouseSimX - event.subject.x,
+      y: mouseSimY - event.subject.y,
+    };
+    dragStartTime = Date.now();
+    dragged = false;
+    dragging = true;
+    hoveredNodeId = event.subject.id;
+    schedulePaint();
+  };
+
+  const dragDragged = function (event) {
+    dragged = true;
+    const mouseSimX = (event.x - currentTransform.x) / currentTransform.k - width / 2;
+    const mouseSimY = (event.y - currentTransform.y) / currentTransform.k - height / 2;
+    event.subject.fx = mouseSimX - event.subject.__dragOffset.x;
+    event.subject.fy = mouseSimY - event.subject.__dragOffset.y;
+  };
+
+  const dragEnded = function (event) {
+    if (!event.active) simulation.alphaTarget(0);
+    event.subject.fx = null;
+    event.subject.fy = null;
+    dragging = false;
+    canvas.classList.remove("over-node");
+    hoveredNodeId = null;
+    schedulePaint();
+
+    if (!dragged && Date.now() - dragStartTime < 500) {
+      const target = event.subject.id;
+      navigate(target);
+    }
+  };
+
+  const drag = d3
+    .drag()
+    .container(canvas)
+    .subject(dragSubject)
+    .on("start", dragStarted)
+    .on("drag", dragDragged)
+    .on("end", dragEnded);
+
+  d3.select(canvas).call(drag);
+
+  const zoomed = function (event) {
+    preview?.dismiss();
+    if (hoveredNodeId) {
+      canvas.classList.remove("over-node");
+      hoveredNodeId = null;
+      schedulePaint();
+    }
+    currentTransform = event.transform;
+
+    schedulePaint();
+  };
+
+  const zoom = d3
+    .zoom()
+    .extent([
+      [0, 0],
+      [width, height],
+    ])
+    .scaleExtent([0.25, 4])
+    .on("zoom", zoomed);
+
+  d3.select(canvas).call(zoom);
+
+  simulation.on("tick",schedulePaint);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) simulation.stop().tick(120);
+  paint();
+  return {
+    width, height, capture,
+    redraw: schedulePaint,
+    highlight(name) {
+      if (category === name) return;
+      category = name;
+      schedulePaint();
+    },
+    get transform() { return currentTransform; },
+    reset(transform = d3.zoomIdentity) {
+      d3.select(canvas).call(zoom.transform, transform);
+    },
+    destroy() {
+      cancelAnimationFrame(paintFrame);
+      simulation.stop();
+      d3.select(canvas).on(".drag",null).on(".zoom",null);
+    }
+  };
+}

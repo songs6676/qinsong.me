@@ -1,0 +1,25 @@
+{
+  "references/感质倒置": {
+    "title": "Inverted Qualia",
+    "passages": {
+      "设想两个人在分辨颜色、描述颜色时总能达成一致，他们看到的颜色却恰好相反。": "Imagine two people who always agree about how to distinguish and describe colors, yet see opposite colors.",
+      "这个设想叫作「感质倒置」。它追问的是，外在表现完全相同时，内在体验还可能有差别吗？": "This thought experiment is called inverted qualia. Could two people behave exactly alike and still experience the world differently?",
+      "回到实验": "Back to the experiment"
+    }
+  },
+  "thoughts/thought-experiments/红绿色盲": {
+    "title": "Red and Green",
+    "passages": {
+      "请指一下红色。": "Point to red.",
+      "现在按一下两团圆点之间的箭头，再指一次。颜色换了位置，名字却还在原地。第二次，你是跟着颜色走，还是跟着名字走？": "Now press the arrow between the two clusters of dots. Point to red again. The colors have traded places, but the labels have stayed put. The second time, did you follow the color or the word?",
+      "假如从小就有人把你眼里的绿色叫作「红色」，你们第一次会在什么时候发现分歧？": "Suppose someone had always called the color you see as green “red.” When would the two of you first notice a difference?"
+    }
+  },
+  "thoughts/颜色与命名": {
+    "title": "Naming Colors",
+    "passages": {
+      "桌上有一颗草莓和一片叶子。你说「红色」，我递给你草莓。我们已经足够默契，可以一起做一盘水果沙拉。": "There’s a strawberry and a leaf on the table. You say “red,” and I hand you the strawberry. We understand each other well enough to make a fruit salad together.",
+      "但这次合作能告诉我，你看到的红和我看到的红是什么关系吗？": "But what can that exchange tell me about how your experience of red compares with mine?"
+    }
+  }
+}

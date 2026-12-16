@@ -1,0 +1,137 @@
+import { bilingual, localize, dateText } from "../language.mjs";
+import { bindNoteTitle, fillWorkbenchNote, scrollToNoteAnchor } from "./article.mjs";
+import { createExplorer } from "./explorer.mjs";
+import { createNotePreview } from "./note-preview.mjs";
+import { folderName } from "./note-tree.mjs";
+import { createQuartzGraph } from "./quartz-graph.mjs";
+import { addExperiment } from "./thought-experiments.mjs";
+import { noteHref } from "../navigation.mjs";
+
+// 目录、总览和正文共用一份笔记索引和同一个图谱。索引只含已勾选的笔记。
+export function createReader(view, workbench, collection, currentRoute) {
+  const article = view.querySelector("#note-article");
+  const graphHost = view.querySelector("#world-graph");
+  const backlinkTitle = view.querySelector(".backlink-title");
+  const backlinks = view.querySelector("#backlinks");
+  const orderedNotes = Object.entries(workbench).sort((a, b) =>
+    a[1].title.localeCompare(b[1].title, "zh-CN")
+  );
+  const recentNotes = [...orderedNotes]
+    .sort((a, b) => b[1].modified.localeCompare(a[1].modified))
+    .slice(0, 4);
+  const notes = {
+    index: { title: "The world I see", category: "", related: [] },
+    ...workbench,
+  };
+
+  const preview = createNotePreview(
+    document.querySelector("main"),
+    document.querySelector("#note-preview"),
+    notes
+  );
+  const graph = createQuartzGraph(
+    graphHost,
+    workbench,
+    (id) => {
+      location.hash = noteHref(id);
+    },
+    preview
+  );
+  const showExplorer = createExplorer(orderedNotes, noteLink, preview);
+
+  function noteLink(id, inTree = false) {
+    const link = document.createElement("a");
+    link.href = noteHref(id);
+    if (id === "index") {
+      if (inTree) bilingual(link, "全部笔记", "All notes");
+      else bilingual(link, "我眼中的世界", "The world I see");
+    } else {
+      bindNoteTitle(link, notes[id]);
+    }
+    if (currentRoute().id === id) link.setAttribute("aria-current", "page");
+    return link;
+  }
+
+  function drawBacklinks(id) {
+    backlinks.replaceChildren();
+    for (const [source, note] of Object.entries(workbench)) {
+      if (!note.related.includes(id)) continue;
+      const item = document.createElement("li");
+      item.append(noteLink(source));
+      backlinks.append(item);
+    }
+    backlinkTitle.hidden = !backlinks.childElementCount;
+  }
+
+  // 总览把图谱放在标题下。读文章时，同一个图谱回到右栏。
+  function renderIndex() {
+    view.classList.add("is-index");
+    const heading = bilingual(document.createElement("h1"), "我眼中的世界", "The world I see");
+    const body = document.createElement("div");
+    body.className = "note-body";
+    const header = document.createElement("div");
+    header.className = "world-heading";
+    const stats = document.createElement("span");
+    bilingual(
+      stats,
+      orderedNotes.length + " 篇笔记 · " + graph.edgeCount + " 条连接",
+      orderedNotes.length + " notes · " + graph.edgeCount + " links"
+    );
+    article.replaceChildren(header, body);
+    header.append(heading, stats);
+    const title = document.createElement("h2");
+    bilingual(title, "最近更新", "Recently updated");
+    const list = document.createElement("ul");
+    list.className = "recent-notes";
+    for (const [other, item] of recentNotes) {
+      const li = document.createElement("li"),
+        time = document.createElement("time");
+      time.dateTime = item.modified;
+      localize(time, (el) => {
+        el.textContent = dateText(item.modified);
+      });
+      li.append(noteLink(other), time);
+      list.append(li);
+    }
+    body.append(graphHost, title, list);
+  }
+
+  function renderArticle(id, request) {
+    const note = notes[id];
+    view.classList.remove("is-index");
+    if (article.contains(graphHost)) backlinkTitle.before(graphHost);
+    article.innerHTML = '<div class="note-crumb"></div><h1></h1><div class="note-body"></div>';
+    const crumb = article.querySelector(".note-crumb");
+    const body = article.querySelector(".note-body");
+    bindNoteTitle(article.querySelector("h1"), note);
+    crumb.append(noteLink("index"));
+    if (note.category !== ".") {
+      for (const part of note.category.split("/")) {
+        crumb.append(" / ", bilingual(document.createElement("span"), folderName(part), part));
+      }
+    }
+    fillWorkbenchNote(
+      body,
+      note,
+      () => {
+        addExperiment(body, id);
+        collection.related(body, id);
+        const route = currentRoute();
+        if (route.page === "world" && route.id === id) scrollToNoteAnchor(body, route.anchor);
+      },
+      request
+    );
+  }
+
+  function show({ id, prepared }, { enteringWorld, enter, request }) {
+    view.classList.remove("preparing");
+    if (id !== "index") renderArticle(id, request);
+    else if (!prepared) renderIndex();
+
+    showExplorer(id, enteringWorld);
+    drawBacklinks(id);
+    graph.show(id, enter);
+  }
+
+  return { article, graph, preview, renderIndex, show };
+}

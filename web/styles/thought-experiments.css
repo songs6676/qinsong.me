@@ -1,0 +1,45 @@
+.thought-experiment {
+  margin: 0 0 1.35rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--line);
+  font: 1rem/1.7 var(--serif);
+  color: var(--paper-copy, #d3cfd4);
+}
+.thought-experiment .thought-colours + p {
+  margin: 0.9rem 0 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.thought-experiment button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--accent);
+  font:
+    1.3rem/1 system-ui,
+    sans-serif;
+  transition: background-color 0.16s;
+}
+.thought-experiment button:hover {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.thought-colours {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  max-width: 28rem;
+  margin: auto;
+  text-align: center;
+}
+.thought-colours figure {
+  margin: 0;
+}
+.thought-colours canvas {
+  width: 100%;
+  max-width: 9.5rem;
+  display: block;
+  margin: auto;
+}

@@ -1,0 +1,67 @@
+/* Light palette, activated by the site's theme preference. */
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --paper: #fff;
+  --surface: var(--paper);
+  --paper-ink: #2c3340;
+  --paper-copy: #49515d;
+  --paper-accent: #245c9b;
+  --paper-deep: #173f73;
+  --paper-thread: #a7c1e0;
+  --muted: #5b6a80;
+  --line: #d9e1eb;
+  --accent: var(--paper-accent);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+:root[data-theme="paper"] .top {
+  border-bottom-color: var(--line);
+}
+:root[data-theme="paper"] .skip {
+  background: var(--paper);
+  color: var(--paper-deep);
+}
+:root[data-theme="paper"] :is(a, button, input, summary):focus-visible {
+  outline-color: var(--paper-accent);
+}
+:root[data-theme="paper"] :is(.primary, .social) a {
+  color: #60636c;
+}
+:root[data-theme="paper"] a:hover,
+:root[data-theme="paper"] :is(.primary, .social) a:is(:hover, :focus-visible),
+:root[data-theme="paper"] .primary a[aria-current] {
+  color: var(--paper-deep);
+}
+:root[data-theme="paper"] :is(.reading p, .note-body) {
+  color: var(--paper-copy);
+}
+:root[data-theme="paper"] .reading a {
+  color: var(--paper-accent);
+  text-decoration-color: var(--paper-thread);
+}
+:root[data-theme="paper"] #note-search {
+  background: #fffdfb;
+  border-color: var(--line);
+}
+:root[data-theme="paper"] #note-search::placeholder {
+  color: var(--muted);
+}
+:root[data-theme="paper"] #backlinks {
+  color: var(--paper-copy);
+}
+:root[data-theme="paper"] #world-explorer {
+  color: var(--paper-copy);
+}
+:root[data-theme="paper"] #world-explorer :is(a, summary):hover,
+:root[data-theme="paper"] #world-explorer a[aria-current] {
+  color: var(--paper-deep);
+}
+:root[data-theme="paper"] #backlinks a {
+  text-decoration-color: var(--paper-thread);
+}
+:root[data-theme="paper"] body[data-view="about"] .reading :is(h1, p),
+:root[data-theme="paper"] body[data-view="world"] .garden :is(h1, h2, p, summary, a) {
+  text-shadow:
+    0 0 0.25em var(--paper),
+    0 0 0.48em var(--paper);
+}

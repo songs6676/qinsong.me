@@ -1,0 +1,91 @@
+diff --git a/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/index.js b/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/index.js
+index d2633ee..8938907 100644
+--- a/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/index.js
++++ b/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/index.js
+@@ -4173,9 +4173,25 @@ function resolveBgColor(data, opts) {
+   if (lower === "#ffffff" || lower === "#ffffffff") return "var(--excalidraw-bg, #ffffff)";
+   return rawBg;
+ }
++import { noteResolver, elementWiki } from "./note-links.js";
+ function renderElement(el, data, ctx) {
+-  const inner = renderElementInner(el, data, ctx);
++  const embedded = el.type === "image" && data.embeddedFiles?.[el.fileId];
++  const wiki = elementWiki(el) || embedded;
++  const target = wiki && ctx?.resolveNote?.(wiki);
++  let inner = renderElementInner(el, data, ctx);
++  if (!inner && embedded && target) {
++    const scene = target.page.excalidrawData;
++    // A single preview level also bounds self-references and cycles.
++    const preview = scene?.elements?.length ? renderToSvg(scene, {}, undefined).svg : "";
++    const label = escapeXml(target.label);
++    inner = `<svg x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}"><rect x="1%" y="1%" width="98%" height="98%" rx="4" fill="var(--excalidraw-bg, white)" stroke="var(--gray)" />${preview || `<text x="50%" y="50%" text-anchor="middle" fill="var(--secondary)">${label} ↗</text>`}</svg>`;
++  }
+   if (!inner) return "";
++  if (target) {
++    const label = escapeXml(target.label);
++    const icon = el.type === "text" ? `<text x="${el.x + el.width}" y="${el.y + 3}" font-size="10" fill="var(--secondary)" aria-hidden="true">↗</text>` : "";
++    inner = `<a class="excalidraw-note-link" data-router-ignore="" href="${escapeAttr(target.href)}" aria-label="${label}"><title>${label}</title>${inner}${icon}</a>`;
++  }
+   const attrs = [];
+   if (el.angle && el.angle !== 0) {
+     const cx = el.x + el.width / 2;
+@@ -4382,7 +4398,7 @@ function renderLinearElement(el) {
+ }
+ function renderArrowheads(el, points) {
+   let svg3 = "";
+-  const color = el.strokeColor === "transparent" ? "none" : el.strokeColor;
++  const color = el.strokeColor === "transparent" ? "none" : themeColor(el.strokeColor);
+   if (el.endArrowhead && el.endArrowhead !== "none" && points.length >= 2) {
+     const tip = points[points.length - 1];
+     const prev = points[points.length - 2];
+@@ -4711,6 +4727,7 @@ var ExcalidrawBody_default = ((userOpts) => {
+     const imagePaths = fileData.excalidrawImagePaths ?? {};
+     const resolvedImageMap = resolveImages(imagePaths, currentSlug);
+     const renderCtx = {
++      resolveNote: noteResolver(allFiles ?? [], currentSlug),
+       resolvedEmbeds: resolvedEmbedMap,
+       resolvedImages: resolvedImageMap
+     };
+@@ -4719,7 +4736,7 @@ var ExcalidrawBody_default = ((userOpts) => {
+       "article",
+       {
+         class: "excalidraw-page",
+-        role: "img",
++        role: "region",
+         "aria-label": fileData.frontmatter?.title ?? "Excalidraw drawing",
+         children: [
+           /* @__PURE__ */ jsxs("div", { class: "excalidraw-controls", children: [
+diff --git a/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/note-links.js b/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/note-links.js
+new file mode 100644
+index 0000000..08215a1
+--- /dev/null
++++ b/node_modules/@quartz-community/obsidian-plugin-excalidraw/dist/note-links.js
+@@ -0,0 +1,28 @@
++import { posix } from "node:path";
++import { resolveRelative, splitAnchor } from "@quartz-community/utils/path";
++
++// Only resolve published pages. Prefer a sibling over a similarly named note elsewhere.
++export function noteResolver(pages, current) {
++  const sourcePath = path => posix.normalize(path.replaceAll("\\", "/")).replace(/\.md$/i, "").toLowerCase();
++  const entries = pages.filter(p => p.slug).map(page => ({
++    path: sourcePath(page.relativePath || page.slug), page,
++  }));
++  const currentPath = entries.find(e => e.page.slug === current)?.path || current;
++  return wiki => {
++    const [raw, alias] = wiki.split("|");
++    const [file, fragment] = splitAnchor(raw.trim());
++    const target = file ? sourcePath(file) : currentPath;
++    const sibling = posix.join(posix.dirname(currentPath), target);
++    const direct = entries.find(e => e.path === sibling) ?? entries.find(e => e.path === target);
++    const matches = direct ? [direct] : entries.filter(e => e.path.endsWith("/" + target));
++    if (matches.length !== 1) return;
++    const page = matches[0].page;
++    return { page, href: resolveRelative(current, page.slug) + fragment, label: alias || page.frontmatter?.title || file };
++  };
++}
++
++export function elementWiki(el) {
++  const source = el.link || el.rawText || el.originalText || el.text || "";
++  const links = [...source.matchAll(/\[\[([^\[\]\n]+)\]\]/g)];
++  return links.length === 1 ? links[0][1] : undefined;
++}

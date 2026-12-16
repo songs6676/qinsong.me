@@ -1,0 +1,406 @@
+/* 笔记总览和正文共用同一份目录。 */
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: 0.085em;
+}
+.garden h1 {
+  font-size: clamp(1.5rem, 2.75vw, 2.2rem);
+  text-wrap: balance;
+}
+.note-body p {
+  margin: 0 0 1rem;
+  color: inherit;
+  line-height: 1.8;
+}
+.garden {
+  --tree-column: 13rem;
+  display: grid;
+  grid-template-columns: var(--tree-column) minmax(0, 1fr) minmax(11rem, 14rem);
+  gap: clamp(1.2rem, 3.5vw, 2.8rem);
+  padding-block: clamp(2.5rem, 7vh, 4.5rem) 4.2rem;
+}
+.garden .explorer,
+.garden .garden-context {
+  position: sticky;
+  top: calc(var(--head) + 1rem);
+  align-self: start;
+}
+.explorer {
+  --fold: 220ms cubic-bezier(0.22, 0.7, 0.25, 1);
+}
+#note-search {
+  width: 100%;
+  margin: 1rem 0 0.7rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 0.48rem 0.65rem;
+  border-radius: 0.25rem;
+  font-size: 0.88rem;
+}
+#world-explorer {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #bbb8bf;
+  overflow-anchor: none;
+  padding-right: 0.25rem;
+}
+#world-explorer a {
+  display: block;
+  padding: 0.32rem 0;
+}
+#world-explorer summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.62rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.43rem 0 0.43rem 0.25rem;
+}
+#world-explorer summary::-webkit-details-marker {
+  display: none;
+}
+#world-explorer summary::before {
+  content: "";
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.35px solid;
+  border-bottom: 1.35px solid;
+  transform: rotate(-45deg);
+  transition: transform var(--fold);
+}
+#world-explorer details[open] > summary::before {
+  transform: translateY(-0.12rem) rotate(45deg);
+}
+/* 保留原生 details 的键盘操作。收起时等行高归零，再让浏览器隐藏内容。 */
+@media (prefers-reduced-motion: no-preference) {
+  #world-explorer details::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--fold),
+      opacity 160ms ease,
+      content-visibility var(--fold) allow-discrete;
+  }
+  #world-explorer details[open]::details-content {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  #world-explorer .folder-children {
+    min-height: 0;
+    overflow: visible clip;
+  }
+}
+#world-explorer summary span {
+  min-width: 0;
+}
+#world-explorer > details[data-path="References"] > summary {
+  margin-top: 0.25rem;
+  font-size: 0.91em;
+}
+#world-explorer
+  > details[data-path="References"]:not([open])
+  > summary:not(:hover, :focus-visible) {
+  color: var(--muted);
+}
+#world-explorer summary small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+#world-explorer .folder-children {
+  margin-left: 0.32rem;
+  padding-left: 0.74rem;
+  border-left: 1px solid var(--line);
+}
+#world-explorer :is(a, summary):focus-visible {
+  outline-offset: -1px;
+}
+#world-explorer :is(a, summary):hover,
+#world-explorer a[aria-current] {
+  color: #fff;
+}
+#world-explorer a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#world-explorer .no-results {
+  color: var(--muted);
+  padding: 0.45rem 0;
+}
+.note-crumb {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+#note-article {
+  width: 100%;
+  max-width: 42rem;
+  min-width: 0;
+}
+.note-body {
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.8;
+  border-top: 1px solid var(--line);
+  padding-top: 1.15rem;
+  margin-top: 1.2rem;
+}
+:root[data-theme="dark"] .note-body :is(p, ul) {
+  color: #c1c1c1;
+}
+.note-body h2 {
+  font-size: 1.22rem;
+  font-weight: 650;
+  margin: 1.5rem 0 0.55rem;
+}
+.note-body ul {
+  padding-left: 1.2rem;
+  margin: 0.5rem 0;
+}
+#backlinks {
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #a9a9a9;
+  font-size: 0.9rem;
+}
+#backlinks a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: #4b4b4b;
+}
+
+#explorer-toggle {
+  display: none;
+}
+.explorer,
+.garden-context {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 691px) {
+  .garden .explorer {
+    padding-right: 0.5rem;
+  }
+  #world-explorer {
+    max-height: calc(100dvh - var(--head) - clamp(2.5rem, 7vh, 4.5rem) - 7.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+@media (max-width: 960px) {
+  .garden {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+  .garden .garden-context {
+    position: static;
+    grid-column: 2;
+  }
+}
+@media (max-width: 690px) {
+  .garden {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.1rem;
+    row-gap: 1.45rem;
+  }
+  .garden h1 {
+    font-size: clamp(1.4rem, 5vw, 1.8rem);
+  }
+  .garden .explorer {
+    position: static;
+  }
+  .garden .garden-context {
+    grid-column: 1;
+  }
+  #world-explorer {
+    font-size: 1rem;
+  }
+  #world-explorer :is(a, summary) {
+    min-height: 44px;
+  }
+  .explorer > .eyebrow {
+    display: none;
+  }
+  #explorer-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  #explorer-toggle::before,
+  #explorer-toggle::after {
+    content: "";
+    position: absolute;
+    right: 0.12rem;
+    width: 0.7rem;
+    height: 1px;
+    background: currentColor;
+  }
+  #explorer-toggle::after {
+    transform: rotate(90deg);
+    transition: transform var(--fold);
+  }
+  #explorer-toggle[aria-expanded="true"]::after {
+    transform: rotate(0);
+  }
+  /* 搜索结果和嵌套目录的高度会变，让网格按实际内容伸缩。 */
+  #explorer-content {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--fold),
+      opacity 160ms ease,
+      visibility var(--fold);
+  }
+  #explorer-content > div {
+    min-height: 0;
+    overflow: visible clip;
+  }
+  #explorer-toggle[aria-expanded="false"] + #explorer-content {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* 总览、关系图与最近更新。 */
+.garden.preparing[hidden] {
+  display: grid !important;
+  visibility: hidden;
+  pointer-events: none;
+  position: fixed;
+  inset: var(--head) 0 auto;
+  contain: layout paint;
+}
+.garden.is-index {
+  grid-template-columns: var(--tree-column) minmax(0, 1fr);
+}
+.is-index .garden-context {
+  display: none;
+}
+.is-index #note-article {
+  max-width: none;
+}
+.world-heading,
+.recent-notes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+.world-heading {
+  flex-wrap: wrap;
+}
+.world-heading span,
+.recent-notes time,
+.graph-legend {
+  font:
+    0.84rem/1.55 system-ui,
+    sans-serif;
+  color: var(--muted);
+}
+.is-index .note-body {
+  padding-top: 0;
+  margin-top: 0.95rem;
+}
+.is-index .quartz-graph-window {
+  height: clamp(22rem, 46svh, 32rem);
+  border: 0;
+  background: transparent;
+  margin: 0.45rem 0;
+}
+#note-article > h1 {
+  transform-origin: top left;
+}
+.quartz-local-graph.in-flight {
+  opacity: 0;
+  pointer-events: none;
+}
+.quartz-graph-window:has(.quartz-local-graph.in-flight) {
+  background: transparent;
+}
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1.35rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.graph-legend button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0;
+  transition: opacity 0.2s;
+}
+.graph-legend button::before {
+  content: "";
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: var(--night);
+}
+:root[data-theme="paper"] .graph-legend button::before {
+  background: var(--day);
+}
+.graph-legend button:hover,
+.graph-legend button[aria-pressed="true"] {
+  color: var(--dark);
+}
+.graph-legend:has([aria-pressed="true"]) button[aria-pressed="false"] {
+  opacity: 0.55;
+}
+.note-body ul.recent-notes {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.recent-notes li {
+  padding: 0.4rem 0;
+}
+.recent-notes time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.recent-notes a:hover,
+.note-crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 960px) {
+  .garden.is-index {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}
+@media (max-width: 690px) {
+  .garden.is-index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .is-index .quartz-graph-window {
+    height: clamp(19rem, 40svh, 25rem);
+  }
+  .world-heading span,
+  .recent-notes time,
+  .graph-legend {
+    font-size: 0.76rem;
+  }
+  .graph-legend {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    column-gap: 1.1rem;
+  }
+}

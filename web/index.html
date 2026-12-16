@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>song</title>
+  <meta name="description" content="song 的个人主页，背景由粒子的相位同步和群体运动实时生成。">
+  <link id="phase-icon" rel="icon" type="image/svg+xml" sizes="any" href="./phase.svg">
+
+  <script type="module" blocking="render">
+    import { initLanguage } from "./language.mjs";
+    initLanguage();
+  </script>
+  <script type="module" blocking="render" src="./theme/theme-picker.mjs"></script>
+
+  <link rel="stylesheet" href="./styles/layout.css">
+  <link rel="stylesheet" href="./styles/navigation.css">
+  <link rel="stylesheet" href="./styles/paper.css">
+  <link rel="stylesheet" href="./styles/about.css">
+  <link rel="stylesheet" href="./styles/notes.css">
+  <link rel="stylesheet" href="./styles/quartz-graph.css">
+  <link rel="stylesheet" href="./styles/article.css">
+  <link rel="stylesheet" href="./styles/collections.css">
+  <link rel="stylesheet" href="./styles/thought-experiments.css">
+  <link rel="stylesheet" href="./styles/theme-picker.css">
+
+  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./email-contact.mjs"></script>
+  <script type="module" blocking="render" src="./navigation.mjs"></script>
+  <script type="module" src="./particles/scene.mjs"></script>
+</head>
+<body data-view="about">
+<a class="skip" href="#main" data-en="Skip to content">跳到正文</a>
+
+<header class="top">
+  <div class="branding">
+    <div id="theme-picker" role="group" aria-label="页面配色" data-en-label="Page colours">
+      <button type="button" id="theme-toggle" class="theme-orb" aria-label="展开调色盘"
+        data-en-label="Open colour palette" aria-expanded="false" aria-controls="theme-choices"></button>
+      <div id="theme-choices" inert>
+        <button type="button" class="theme-orb" id="theme-dark" aria-label="炭黑背景，白色光标"
+          data-en-label="Charcoal with a white cursor"></button>
+        <button type="button" class="theme-orb" id="theme-light" aria-label="白色背景，黑色光标"
+          data-en-label="White with a black cursor"></button>
+        <button type="button" class="theme-orb" id="theme-custom" aria-controls="color-wheel"
+          aria-expanded="false" aria-label="交换并应用光标颜色"
+          data-en-label="Swap and apply the cursor colour"></button>
+        <div id="color-wheel" inert>
+          <canvas id="color-ring" width="368" height="368" tabindex="0" role="slider"
+            aria-valuemin="0" aria-valuemax="359" aria-label="光标颜色，左右改变色相，上下改变明暗，回车交换"
+            data-en-label="Cursor colour. Left and right change hue, up and down change lightness. Enter to swap."></canvas>
+          <button type="button" id="color-swap" aria-label="交换并应用光标颜色"
+            data-en-label="Swap and apply the cursor colour">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <a class="wordmark" href="#about" aria-label="Song，返回首页" data-en-label="Song, back to home">Song</a>
+  </div>
+  <button id="menu-toggle" type="button" hidden aria-label="导航菜单" data-en-label="Navigation menu"
+    aria-expanded="false" aria-controls="site-menu">
+    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M1 6H23"/><path d="M1 12H23"/><path d="M1 18H23"/>
+    </svg>
+  </button>
+  <!-- 桌面和手机共用一套导航，窄屏由 navigation.mjs 控制展开。 -->
+  <div id="site-menu">
+    <nav class="primary" aria-label="主导航" data-en-label="Main navigation">
+      <a data-page="about" href="#about" aria-current="page" data-en="About">关于我</a>
+      <a data-page="world" href="#world/index" data-en="The world I see">我眼中的世界</a>
+    </nav>
+    <div id="social-links" class="social" aria-label="语言与联系方式"
+      data-en-label="Language and contact links" role="group">
+      <button id="language-toggle" type="button" lang="en" aria-label="Switch to English">EN</button>
+      <a href="https://space.bilibili.com/400000875" target="_blank" rel="noopener noreferrer"
+        aria-label="song 的哔哩哔哩空间" data-en-label="song on Bilibili" title="song 的哔哩哔哩空间">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m8 3 3.5 4m4.5-4-3.5 4"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m7.2 12.2 2.4-1m7.2 1-2.4-1m-4.1 4.2 1.6 1 1.8-1"/></g>
+        </svg>
+      </a>
+      <a href="https://www.youtube.com/@%E6%9D%BE-p3w" target="_blank" rel="noopener noreferrer"
+        aria-label="Song 的 YouTube 频道" data-en-label="Song on YouTube" title="Song 的 YouTube 频道">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" d="M12 4.25c2.17 0 6.28.1 8.04.55a2.85 2.85 0 0 1 2.06 2.04c.38 1.42.48 3.55.48 5.16s-.1 3.74-.48 5.16a2.85 2.85 0 0 1-2.06 2.04c-1.76.45-5.87.55-8.04.55s-6.28-.1-8.04-.55a2.85 2.85 0 0 1-2.06-2.04C1.52 15.74 1.42 13.61 1.42 12s.1-3.74.48-5.16A2.85 2.85 0 0 1 3.96 4.8C5.72 4.35 9.83 4.25 12 4.25ZM9.85 8.65v6.7L15.65 12Z"/>
+        </svg>
+      </a>
+      <a href="https://github.com/songs6676" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub" title="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 .85a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.54v-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.94.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.24-5.11-5.54 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.08 1.15a10.8 10.8 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.53.23 2.67.11 2.95.71.78 1.15 1.78 1.15 3 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.02.76 2.07v3.07c0 .31.2.65.77.54A11.2 11.2 0 0 0 12 .85Z"/>
+        </svg>
+      </a>
+      <a href="https://x.com/shuaige6676" target="_blank" rel="noopener noreferrer"
+        aria-label="X 上的 @shuaige6676" data-en-label="@shuaige6676 on X" title="X 上的 @shuaige6676">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17.3 2.6h3L13.74 10l7.71 11.4H15.4l-4.74-7L4.5 21.4h-3l7.75-8.8L1.85 2.6h6.2l4.3 6.34 4.95-6.34ZM16.24 19.45h1.66L7.13 4.47H5.35l10.89 14.98Z"/>
+        </svg>
+      </a>
+      <div class="email-contact">
+        <a href="mailto:hello@example.com" aria-label="给 song 写邮件" data-en-label="Email song"
+          aria-describedby="email-address">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="m3 7 9 6 9-6"/></g>
+          </svg>
+        </a>
+        <div class="email-tools">
+          <div class="email-info">
+            <span id="email-address"></span>
+            <span role="status"></span>
+          </div>
+          <button type="button" id="copy-email" aria-label="复制邮箱地址" data-en-label="Copy email address">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="chat-links" popover role="group" aria-label="联系 song" data-en-label="Contact song">
+  <a class="chat-email"></a>
+  <button type="button" class="chat-copy" aria-label="复制邮箱地址" data-en-label="Copy email address">
+    <span data-en="Copy">复制</span><span role="status"></span>
+  </button>
+  <a class="chat-x" target="_blank" rel="noopener noreferrer"></a>
+</div>
+
+<!-- Swårmalätørs · Dirk Brockmann · CC BY 4.0, adapted to full-screen Canvas.
+     https://www.complexity-explorables.org/explorables/swarmalators/
+     ./vendor/swarmalators/LICENCE -->
+<canvas id="ecology-field" aria-hidden="true"></canvas>
+<span id="field-pointer" hidden aria-hidden="true"></span>
+
+<main id="main">
+  <section id="about-view" class="view reading" aria-labelledby="name">
+    <div class="about-copy">
+      <h1 id="name" data-en="About">关于我</h1>
+      <!-- tools/about_page.py 在预览时填入中英文简介。 -->
+      <!-- ABOUT --><div class="about-outline"><ul id="about-hello"><li class="intro-zh">你好，我是 Qinsong，也可以叫我 Song。</li><li class="intro-zh">这是我的个人网站的演示版。试试拨动下面的粒子，看看它们如何重新聚在一起。</li><li class="intro-en">Hi, I’m Qinsong. You can call me Song.</li><li class="intro-en">This is a demo of my personal site. Scatter the dots below and watch them find each other again.</li></ul><div id="about-topics"><h2 class="intro-zh">从一个问题开始</h2><ul class="beliefs intro-zh"><li><button type="button" data-notes="[&quot;thoughts/thought-experiments/红绿色盲&quot;]">你眼里的红和我眼里的红一样吗？</button><span class="explanation">打开这篇笔记，交换两团圆点的颜色。</span></li><li><button type="button" data-notes="[&quot;thoughts/颜色与命名&quot;]">颜色与命名</button><span class="explanation">试着用一颗草莓和一片叶子来回答。</span></li><li><button type="button" data-notes="[&quot;references/感质倒置&quot;]">感质倒置</button><span class="explanation">从这里回到最初的实验。</span></li></ul><h2 class="intro-zh">我喜欢的事</h2><ul class="interests intro-zh"><li><button type="button" data-swarm="meditation" data-works="meditation">冥想</button><span class="explanation">这里有两本关于冥想的书。</span></li><li><button type="button" data-swarm="emergence">涌现</button><span class="explanation">每颗粒子只调整自己的位置和相位。看看它们一起画出了什么。</span></li></ul><p class="about-closing intro-zh">在「我眼中的世界」里，三篇示例笔记连成了一个小小的环。</p><h2 class="intro-en">Start with a question</h2><ul class="beliefs intro-en"><li><button type="button" data-notes="[&quot;thoughts/thought-experiments/红绿色盲&quot;]">Does your red look like mine?</button><span class="explanation">Open the experiment and swap the two colors.</span></li><li><button type="button" data-notes="[&quot;thoughts/颜色与命名&quot;]">Naming colors</button><span class="explanation">Try answering with a strawberry and a leaf.</span></li><li><button type="button" data-notes="[&quot;references/感质倒置&quot;]">Inverted qualia</button><span class="explanation">Follow the link back to the experiment.</span></li></ul><h2 class="intro-en">What I like</h2><ul class="interests intro-en"><li><button type="button" data-swarm="meditation" data-works="meditation">Meditation</button><span class="explanation">Here are two books about meditation.</span></li><li><button type="button" data-swarm="emergence">Emergence</button><span class="explanation">Each dot adjusts its own position and phase. See what they draw together.</span></li></ul><p class="about-closing intro-en">In “The world I see,” the three sample notes form a small loop.</p></div></div><!-- /ABOUT -->
+    </div>
+
+    <section id="favourites" class="favourites" aria-labelledby="favourites-title">
+      <div class="favourites-head">
+        <h2 id="favourites-title"><a href="#favorites/all" data-en="Favorites">我的收藏</a></h2>
+        <a id="view-all" href="#favorites/all"><span data-en="View all">查看全部</span> <span aria-hidden="true">↗</span></a>
+      </div>
+      <ul id="favourites-list"></ul>
+    </section>
+  </section>
+
+  <section id="collection-view" class="view" aria-labelledby="collection-title" hidden>
+    <a class="back-to-about" href="#about/favorites"><span aria-hidden="true">←</span> <span data-en="About">关于我</span></a>
+    <h1 id="collection-title" data-en="Favorites">我的收藏</h1>
+    <div id="collection-list"></div>
+  </section>
+
+  <section id="world-view" class="view garden" hidden aria-label="我眼中的世界" data-en-label="The world I see">
+    <aside class="explorer">
+      <h2 class="eyebrow" data-en="Explorer">目录</h2>
+      <button id="explorer-toggle" aria-expanded="false" aria-controls="explorer-content"
+        type="button" data-en="Browse and search">目录与搜索</button>
+      <div id="explorer-content">
+        <div>
+          <input id="note-search" type="search" autocomplete="off" placeholder="搜索笔记"
+            aria-label="搜索笔记" data-en-label="Search notes">
+          <nav id="world-explorer" aria-label="笔记目录" data-en-label="Note folders"></nav>
+        </div>
+      </div>
+    </aside>
+    <article id="note-article" aria-live="polite"></article>
+    <aside class="garden-context">
+      <h2 class="eyebrow" data-en="Graph View">关系图</h2>
+      <div id="world-graph" class="quartz-graph" role="group" aria-label="当前笔记的直接链接图">
+        <div class="quartz-graph-window">
+          <div class="quartz-local-graph"></div>
+          <button class="quartz-graph-reset" type="button" aria-label="复位图谱"
+            data-en-label="Reset graph" title="复位图谱">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+          </button>
+          <button class="quartz-graph-expand" title="打开全局图谱" type="button" aria-label="打开全局图谱"
+            data-en-label="Open global graph" aria-haspopup="dialog">
+            <svg viewBox="0 0 55 55" fill="currentColor" aria-hidden="true">
+              <path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829 c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91 v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4 s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665 C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2 S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4 s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2 s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"/>
+            </svg>
+          </button>
+          <nav class="quartz-graph-links" aria-label="图谱中的相关笔记" data-en-label="Related notes in graph"></nav>
+        </div>
+        <div class="graph-legend" role="group" aria-label="按目录高亮" data-en-label="Highlight by folder" hidden></div>
+        <dialog class="quartz-graph-dialog" aria-label="全局图谱" data-en-label="Global graph">
+          <div class="quartz-global-graph"></div>
+          <button class="quartz-graph-close" type="button" aria-label="关闭全局图谱" data-en-label="Close global graph">×</button>
+        </dialog>
+      </div>
+      <h2 class="eyebrow backlink-title" data-en="Backlinks">反向链接</h2>
+      <ul id="backlinks"></ul>
+    </aside>
+  </section>
+</main>
+
+<!-- 页内预览，按需打开。 -->
+<aside id="work-hint" popover="manual"></aside>
+<dialog id="work-viewer" aria-labelledby="work-name">
+  <div class="viewer-inner">
+    <button class="work-close" type="button" aria-label="关闭" data-en-label="Close" autofocus>×</button>
+    <div class="work-scene" aria-live="polite"></div>
+    <div class="work-controls">
+      <button type="button" class="work-previous" aria-label="上一件作品" data-en-label="Previous work">←</button>
+      <button type="button" class="work-next" aria-label="下一件作品" data-en-label="Next work">→</button>
+    </div>
+  </div>
+</dialog>
+
+<aside id="note-preview" class="note-preview" aria-labelledby="note-preview-title" tabindex="-1" hidden>
+  <header class="preview-head">
+    <div><h2 id="note-preview-title"><a></a></h2><small class="preview-meta"></small></div>
+    <button class="preview-pin" type="button" aria-pressed="false" aria-label="固定预览" title="固定预览">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 3 6 6-2 1-4 4-1 5-9-9 5-1 4-4zM9.5 14.5 3 21"/>
+      </svg>
+    </button>
+    <button class="preview-close" type="button" aria-label="关闭预览" data-en-label="Close preview" title="关闭预览">×</button>
+  </header>
+  <div class="wb-note-content"></div>
+</aside>
+</body>
+</html>

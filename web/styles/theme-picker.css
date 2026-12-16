@@ -1,0 +1,273 @@
+/* A single phase dot opens over the available space beside the wordmark. */
+#theme-picker {
+  --step: 2.65rem;
+  --rim: color-mix(in srgb, currentColor 45%, transparent);
+  position: relative;
+  flex: none;
+  width: var(--step);
+  height: var(--step);
+  margin-inline-start: -0.55rem;
+  z-index: 2;
+  touch-action: manipulation;
+}
+#theme-picker button {
+  padding: 0;
+}
+#theme-picker .theme-orb {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  width: var(--step);
+  height: var(--step);
+  border-radius: 50%;
+  transition: opacity 0.16s;
+}
+.theme-orb::before {
+  content: "";
+  width: 1.02rem;
+  height: 1.02rem;
+  background: var(--fill, var(--phase-color));
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rim);
+}
+#theme-toggle {
+  --fill: var(--indicator-color, #246bff);
+}
+#theme-toggle::before {
+  box-shadow: none;
+}
+:root[data-custom] #theme-toggle::before {
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+.theme-orb:is(:hover, :focus-visible)::before {
+  transform: scale(1.15);
+}
+.theme-orb:active::before {
+  transform: scale(0.82);
+}
+#theme-dark {
+  --fill: #111;
+}
+#theme-light {
+  --fill: #fff;
+  transform: translateX(100%);
+}
+#theme-custom {
+  transform: translateX(200%);
+}
+#theme-choices {
+  position: absolute;
+  inset: 0;
+  width: calc(3 * var(--step));
+}
+#theme-choices[inert] {
+  width: var(--step);
+}
+#theme-toggle[inert],
+#theme-choices[inert] .theme-orb {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Keep hit targets fixed while the dots part. */
+#theme-choices[inert] #theme-light {
+  --offset: calc(-1 * var(--step));
+}
+#theme-choices[inert] #theme-custom {
+  --offset: calc(-2 * var(--step));
+}
+.theme-orb::before,
+.theme-orb::after {
+  translate: var(--offset, 0px) 0;
+  pointer-events: none;
+  transition:
+    translate 0.28s cubic-bezier(0.25, 0.95, 0.33, 1.08),
+    transform 0.18s;
+}
+.theme-orb[aria-pressed="true"]::after,
+#theme-custom::after {
+  content: "";
+  position: absolute;
+  width: 1.56rem;
+  height: 1.56rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+#theme-custom::after {
+  width: 1.68rem;
+  height: 1.68rem;
+  border: 2px solid var(--held);
+  box-shadow: 0 0 0 1px var(--line);
+}
+#theme-custom[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.branding .wordmark {
+  transition:
+    transform 0.28s,
+    opacity 0.15s,
+    color 0.2s;
+}
+#theme-picker[data-open] + .wordmark {
+  transform: translateX(calc(2 * 2.65rem));
+}
+html.field-cursor #theme-picker :is(.theme-orb, #theme-choices) {
+  cursor: none;
+}
+#field-pointer {
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
+#color-wheel {
+  --size: min(11.5rem, 100vw - 1.5rem, 100svh - 4.5rem);
+  position: absolute;
+  left: max(0.3rem, calc(2.5 * var(--step) - var(--size) / 2));
+  top: calc(100% + 0.36rem);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0.4rem 1.35rem #0001;
+  transform-origin: 50% 0;
+  transition:
+    transform 0.22s,
+    opacity 0.16s;
+}
+#color-wheel[inert] {
+  opacity: 0;
+  transform: scale(0.32);
+  pointer-events: none;
+  visibility: hidden;
+}
+#color-wheel::before {
+  content: "";
+  position: absolute;
+  left: 25%;
+  width: 50%;
+  height: 0.7rem;
+  bottom: 100%;
+}
+#color-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+}
+#color-swap {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  width: 26%;
+  height: 26%;
+  background: var(--held);
+  box-shadow: 0 0 0 1px var(--rim);
+  transition: transform 0.18s;
+}
+#color-swap:active {
+  transform: scale(0.91);
+}
+@media (max-width: 690px) {
+  #theme-picker {
+    --step: 2.5rem;
+    margin-inline-start: -0.4rem;
+  }
+  #theme-picker[data-open] + .wordmark {
+    transform: translateX(5rem);
+  }
+  .branding:has(#theme-picker[data-open]) {
+    z-index: 2;
+  }
+  #color-wheel {
+    top: calc(var(--head) + 0.25rem);
+    --size: min(11.5rem, 100vw - 1.5rem, 100svh - var(--head) - 1rem);
+  }
+}
+@media (max-width: 450px) {
+  #theme-picker[data-open] + .wordmark {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(1.5rem);
+  }
+}
+@media (max-width: 360px) {
+  #theme-picker {
+    --step: 2.23rem;
+  }
+}
+body {
+  isolation: isolate;
+}
+.theme-wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.theme-wash i {
+  position: absolute;
+  background: radial-gradient(circle closest-side, var(--surface) 95%, transparent 100%);
+}
+/* The expanding colour reaches the reading column a little after the header. */
+.theme-wash ~ main,
+.theme-wash
+  ~ main
+  :is(
+    #about-hello,
+    #about-topics,
+    h2,
+    p,
+    strong,
+    .chat-trigger,
+    .note-body,
+    #world-explorer,
+    #backlinks
+  ),
+.theme-wash ~ main #about-topics li > button {
+  transition: color 0.11s ease-in-out 0.03s;
+}
+
+/* Leave the original charcoal and white palettes intact. A custom background
+   takes the corresponding light/dark graph plus contrast-adjusted typography. */
+:root[data-custom] {
+  --paper: var(--chosen);
+  --surface: var(--chosen);
+  --paper-ink: var(--chosen-ink);
+  --paper-deep: var(--chosen-ink);
+  --paper-copy: var(--chosen-copy);
+  --paper-accent: var(--chosen-ink);
+  --muted: var(--chosen-muted);
+  --accent: var(--chosen-ink);
+  --paper-thread: color-mix(in srgb, var(--chosen-ink) 52%, var(--surface));
+  --line: color-mix(in srgb, var(--chosen-ink) 24%, var(--surface));
+  color: var(--chosen-ink);
+  background: var(--surface);
+}
+:root[data-custom] :is(.primary, .social) a {
+  color: var(--muted);
+}
+:root[data-custom] :is(.primary, .social) a:is(:hover, :focus-visible, [aria-current]),
+:root[data-custom] .reading a,
+:root[data-custom] #world-explorer :is(a[aria-current], a:hover, summary:hover) {
+  color: var(--chosen-ink);
+}
+:root[data-custom] :is(#world-explorer, #backlinks, .reading p, .note-body),
+:root[data-custom] .note-body :is(p, ul) {
+  color: var(--chosen-copy);
+}
+:root[data-custom] #note-search::placeholder {
+  color: var(--muted);
+}
+:root[data-custom] .quartz-graph {
+  --dark: var(--chosen-ink);
+  --lightgray: var(--line);
+}
+:root[data-custom] :is(a, button, summary, input, canvas):focus-visible {
+  outline-color: var(--chosen-ink);
+}
