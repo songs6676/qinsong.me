@@ -18,10 +18,6 @@ python -m http.server 4187 --bind 127.0.0.1 --directory web
 
 Open [English](http://127.0.0.1:4187/?lang=en#about) or [中文](http://127.0.0.1:4187/?lang=zh#about). Use `python3` if that’s the name of Python 3 on your system.
 
-- **About** — Move through the dots, then scroll. Open the dot beside Song to try the palette.
-- **The world I see** — Search in either language. Drag a node or follow a backlink. Switch languages mid-note to keep your place in the graph.
-- **Favorites** — Open the Meditation card, then find the same books on the shelf. Pick a cover to step through the collection.
-
 ![The public Favorites shelf uses geometric covers drawn by the browser](docs/shelf-en.png)
 
 The examples were written for this repository. The personal vault stays local. The shelf uses original SVG designs for the demo. [Artwork sources](docs/cover-sources.md) identifies the editions and posters on the personal site.
