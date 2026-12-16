@@ -1,6 +1,6 @@
 # From a click to a note · 从点击到笔记
 
-[English](../README.md) · [中文](../README.zh-CN.md) · [Credits](../CREDITS.md)
+[README](../README.md) · [Credits](../CREDITS.md)
 
 ```mermaid
 flowchart TD

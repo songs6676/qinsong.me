@@ -1,6 +1,6 @@
 # qinsong.me
 
-[中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Credits](CREDITS.md)
+[Architecture](docs/architecture.md) · [Credits](CREDITS.md)
 
 ![A swarm of colored dots turns beside the words Song, The world I see](docs/song-en.gif)
 

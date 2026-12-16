@@ -1,6 +1,6 @@
 # Credits · 致谢与来源
 
-[English README](README.md) · [中文说明](README.zh-CN.md) · [Artwork sources / 封面来源](docs/cover-sources.md)
+[README](README.md) · [Artwork sources / 封面来源](docs/cover-sources.md)
 
 Qinsong (Song) built this site together with [OpenAI Codex](https://openai.com/codex/). Song chose the content, art direction and interactions. Codex helped write and refactor the code, test the experience, prepare the demo and document the project. GPT translated the sample notes.
 
