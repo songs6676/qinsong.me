@@ -1,4 +1,4 @@
-"""只翻译已筛选、已清理的正文，原样保留链接、嵌入结构和锚点。"""
+"""Translate only selected, sanitized text while preserving links, embeds and anchors."""
 
 from copy import deepcopy
 import json
@@ -29,7 +29,7 @@ def english_notes(notes):
 
 
 def english_html(body, slug, translations, titles, *, missing=None):
-    """收集本篇所有缺译片段。整篇译完才显示英文，嵌入内容由来源笔记负责。"""
+    """Show English only when all passages are translated. Embeds use their source note's translation."""
     complete = slug in translations
     page = deepcopy(body)
     # These controls already contain both languages.

@@ -1,5 +1,5 @@
-// 作品编号与封面索引对应。调整顺序时只移动行，保留编号和笔记关联。
-// picks 决定首页四件作品，works 决定完整收藏里每个分组的顺序。
+// The cover catalog and note links use these IDs. Reorder rows without changing the IDs.
+// The picks array sets the four featured works. Row order in works sets the order in each group.
 export const picks = ["04", "12", "07", "21"];
 export const groups = {
   books: ["书籍", "Books"],
@@ -10,7 +10,7 @@ export const groups = {
   talks: ["播客与演讲", "Podcasts & Talks"],
 };
 export const works = [
-  // 编号、分组、中英文标题、中文署名、可选英文署名。
+  // ID, group, Chinese and English titles, Chinese credit, optional English credit.
   ["01", "books", "沉默的大多数", "The Silent Majority", "王小波", "Wang Xiaobo"],
   ["02", "books", "胡适留学日记", "Hu Shih’s Diaries Abroad", "胡适", "Hu Shih"],
   ["03", "books", "认知天性", "Make It Stick", "Peter C. Brown 等", "Peter C. Brown et al."],
@@ -70,7 +70,7 @@ export const works = [
 export const byId = new Map(works.map((w) => [w.id, w]));
 export const featured = picks.map((id) => byId.get(id));
 
-// 两部电影在收藏页合并。书和纪录片跨分组，只在观点卡片里合并。
+// Favorites groups both Blade Runner films. Only topic cards group both versions of The Brain.
 export const bladeRunner = {
   title: ["银翼杀手系列", "Blade Runner Series"],
   credit: ["1982 · 2017", "1982 · 2017"],

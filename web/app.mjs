@@ -4,7 +4,7 @@ import { loadWorkbenchNote, scrollToNoteAnchor } from "./notes/article.mjs";
 import { createReader } from "./notes/reader.mjs";
 import workbench from "./workbench/notes.mjs";
 
-// 页面共用一份已选笔记索引。about、world 和 collection 三个视图共享导航状态。
+// All three views share one index of selected notes and the same navigation state.
 const qs = (s, root = document) => root.querySelector(s);
 const all = (s, root = document) => [...root.querySelectorAll(s)];
 const collection = createCollection(workbench);
@@ -24,7 +24,7 @@ if (topics) {
   );
 }
 
-// 只裁掉滚到导航栏下方的正文，粒子画布保持全屏。
+// Clip only the content that scrolls behind the header. Keep the particle canvas full screen.
 const main = qs("main");
 function clipArticle() {
   main.style.clipPath = scrollY > 0 ? `inset(calc(var(--head) + ${scrollY}px) 0 0)` : "";
@@ -46,7 +46,7 @@ qs(".wordmark").addEventListener("click", (event) => {
   window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
 });
 
-// 链接、前进和后退都从这里进入。先取消上一次过渡，再决定如何显示新页面。
+// Cancel the previous transition before handling a link click, Back or Forward.
 function applyRoute(first = false) {
   if (location.hash === "#main") return;
   cancelTransition();
@@ -113,7 +113,7 @@ function switchPage(old, next) {
   };
 }
 
-// 切换真正生效时再更新可见内容、目录和图谱，最后通知粒子画布重新测量。
+// Update the active view, explorer and graph before the particle canvas measures the layout.
 function showView(next, { enter = false, first = false, request } = {}) {
   const changed = active.page !== next.page;
   if (active.page === "world" && changed) graph.hide();
@@ -136,7 +136,7 @@ function showView(next, { enter = false, first = false, request } = {}) {
   window.dispatchEvent(new Event("site-view-change"));
 }
 
-// 首页淡出时分帧准备总览。中途改点别的页面，就停下这次准备。
+// Prepare the overview across frames as About fades out. Stop if another navigation takes over.
 function prepareIndex(out, next) {
   const stages = [
     () => views.world.classList.add("preparing", "is-index"),
@@ -154,7 +154,7 @@ function prepareIndex(out, next) {
   requestAnimationFrame(advance);
 }
 
-// 记下预览卡片中标题的位置，让它平滑过渡到文章标题。
+// Capture the preview title’s position so it can move into place as the article heading.
 function topicOrigin(id) {
   const link = all("#topic-detail .topic-note").find((a) => a.hash === noteHref(id));
   if (!link) return;
@@ -194,7 +194,7 @@ function arriveFromTopic(origin) {
   }
 }
 
-// 等到新文章就绪才淡出旧文章。快速切换时，同时取消请求和淡出。
+// Load the next note before fading out the current one. Navigating again cancels both steps.
 let pendingNote;
 function changeNote(next) {
   const controller = (pendingNote = new AbortController());
@@ -232,7 +232,7 @@ function changeNote(next) {
   else fade();
 }
 
-// 返回首页时用封面定位，切换语言导致的正文高度变化不会改变阅读位置。
+// Restore the shelf’s position on return, even if a language change shifted the text above it.
 let shelfTop, coverTransition;
 function switchCollection(next, animate) {
   const root = document.documentElement;
@@ -255,7 +255,7 @@ function switchCollection(next, animate) {
   });
 }
 
-// 同一次导航可能同时触发 popstate 和 hashchange，按地址去重。
+// A single navigation can fire both popstate and hashchange. Handle each hash change once.
 applyRoute(true);
 let lastHash = location.hash;
 function followLocation() {

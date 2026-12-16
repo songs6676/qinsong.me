@@ -18,7 +18,7 @@ import { ScrollSwarm } from "./scroll-swarm.mjs";
 import { readingField, readingAlpha } from "./mobile-reading.mjs";
 import { startTransfer, remainderOpacity } from "./swarm-transition.mjs";
 
-// 从 startScene 末尾的初始化开始读。每帧依次处理阅读位置、物理步进和绘制。
+// Setup is at the end of startScene. Each frame handles scrolling, physics and drawing.
 function startScene() {
   const canvas = document.getElementById("ecology-field");
   const ctx = canvas.getContext("2d");
@@ -76,7 +76,7 @@ function startScene() {
   );
   const { mouse, clearPointer } = input;
 
-  // 越过画布边缘时，粒子从另一侧进入。
+  // Particles that cross an edge reappear on the opposite side.
   function wrap(x, w) {
     return ((x % w) + w) % w;
   }
@@ -90,7 +90,7 @@ function startScene() {
     canvas.style.translate = offset ? `0 ${offset}px` : "";
   }
 
-  // 用屏幕尺寸计算模拟空间。位置按文档坐标测量，避免深链接和旋转手机时错位。
+  // Size the simulation to the viewport and keep positions in document coordinates.
   function resize() {
     const lite = compact.matches || query.get("quality") === "low";
     root.dataset.ecologyQuality = lite ? "lite" : "full";
@@ -110,7 +110,7 @@ function startScene() {
       library,
       scene ? topics : null
     );
-    // 简介较长时，先让粒子球随页面进入视野，再开始散开。
+    // For long introductions, let the swarm scroll into view before it starts to spread.
     leadIn = onAbout && playing ? Math.max(0, top + gap - rect.height) : 0;
     scrollSwarm.setRange(
       gap,
@@ -253,7 +253,7 @@ function startScene() {
     }
   }
 
-  // 一次固定时长的物理更新。滚动、文字和鼠标会影响粒子的速度。
+  // Advance by one fixed time step. Scrolling, text and the pointer all affect particle velocity.
   function step() {
     const now = performance.now();
     const holding = input.isHolding(now);
@@ -365,7 +365,7 @@ function startScene() {
     }
   }
 
-  // 在相邻两次物理更新之间插值，适配不同刷新率的屏幕。
+  // Interpolate between physics steps to keep motion smooth across display refresh rates.
   function draw(mix = 1) {
     ctx.clearRect(0, 0, W, H);
     const flight = prepareFlight(
@@ -430,7 +430,7 @@ function startScene() {
     { passive: true }
   );
 
-  // 帧循环。隐藏标签页或读到手机收藏区时，让循环停下来。
+  // Pause the frame loop in hidden tabs and when mobile readers reach Favorites.
   function animate(time) {
     frame = 0;
     const tick =

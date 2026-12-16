@@ -1,4 +1,4 @@
-"""Obsidian 只读入口。website 控制收录，website_reference 仅控制显示分组。"""
+"""Read-only vault access. The website flag selects notes and website_reference sets the group."""
 
 import os
 from pathlib import Path, PurePosixPath

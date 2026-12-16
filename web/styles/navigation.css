@@ -1,4 +1,4 @@
-/* 顶栏和联系方式。手机与桌面共用同一组链接。 */
+/* The header and contact links are shared across screen sizes. */
 .skip {
   position: fixed;
   top: 0.5rem;
@@ -108,7 +108,7 @@ body[data-view="about"] .primary::before {
   background: var(--line);
 }
 
-/* 未启用菜单脚本时，在窄屏保留两行可用的链接。 */
+/* Keep the links usable in two rows on narrow screens if the menu script is unavailable. */
 @media (max-width: 690px) {
   :root {
     --head: 6.05rem;
@@ -141,7 +141,7 @@ body[data-view="about"] .primary::before {
   }
 }
 
-/* 语言切换与邮箱预览。 */
+/* Language switch and email preview. */
 #language-toggle {
   align-self: center;
   height: 2.4rem;
@@ -254,7 +254,7 @@ body[data-view="about"] .primary::before {
   }
 }
 
-/* 手机下拉菜单。 */
+/* Mobile dropdown menu. */
 #site-menu {
   display: contents;
 }

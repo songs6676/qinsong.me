@@ -1,6 +1,6 @@
 import { openingBand } from "./about-swarm.mjs";
 
-// 测量问候语与正文之间的开场区域。使用文档坐标，兼容深链接和横竖屏切换。
+// Measure the opening in document coordinates to handle deep links and screen rotation.
 export function measureOpening(rect, onAbout, intro, library, topics) {
   const introRect = intro.getBoundingClientRect();
   const shelfTop = onAbout ? library.getBoundingClientRect().top + scrollY : rect.height;
@@ -33,7 +33,7 @@ export function coverBoxes(library) {
   });
 }
 
-// 把同一行的文字、链接合成一个碰撞区。保留行与行之间的空隙。
+// Merge text and links into one collision area per line, leaving the gaps between lines open.
 function textLines(topics, range) {
   const areas = [];
   for (const el of topics.querySelectorAll(
@@ -80,7 +80,7 @@ export function measureObstacles(topics, library, cards, wholeColumn) {
   return { areas, labels };
 }
 
-// 限制高分辨率屏幕上的绘制成本，画布坐标仍与模拟空间一致。
+// Cap the pixel count on high-density screens without changing simulation coordinates.
 export function resizeCanvas(ctx, rect, lite, worldWidth, worldHeight) {
   const { canvas } = ctx;
   const dpr = Math.min(

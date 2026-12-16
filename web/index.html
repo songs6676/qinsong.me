@@ -65,7 +65,7 @@
       <path d="M1 6H23"/><path d="M1 12H23"/><path d="M1 18H23"/>
     </svg>
   </button>
-  <!-- 桌面和手机共用一套导航，窄屏由 navigation.mjs 控制展开。 -->
+  <!-- Both layouts share these links. On narrow screens, navigation.mjs toggles the menu. -->
   <div id="site-menu">
     <nav class="primary" aria-label="主导航" data-en-label="Main navigation">
       <a data-page="about" href="#about" aria-current="page" data-en="About">关于我</a>
@@ -139,7 +139,7 @@
   <section id="about-view" class="view reading" aria-labelledby="name">
     <div class="about-copy">
       <h1 id="name" data-en="About">关于我</h1>
-      <!-- tools/about_page.py 在预览时填入中英文简介。 -->
+      <!-- During preview, tools/about_page.py fills in both versions of the introduction. -->
       <!-- ABOUT --><div class="about-outline"><ul id="about-hello"><li class="intro-zh">你好，我是 Qinsong，也可以叫我 Song。</li><li class="intro-zh">这是我的个人网站的演示版。试试拨动下面的粒子，看看它们如何重新聚在一起。</li><li class="intro-en">Hi, I’m Qinsong. You can call me Song.</li><li class="intro-en">This is a demo of my personal site. Scatter the dots below and watch them find each other again.</li></ul><div id="about-topics"><h2 class="intro-zh">从一个问题开始</h2><ul class="beliefs intro-zh"><li><button type="button" data-notes="[&quot;thoughts/thought-experiments/红绿色盲&quot;]">你眼里的红和我眼里的红一样吗？</button><span class="explanation">打开这篇笔记，交换两团圆点的颜色。</span></li><li><button type="button" data-notes="[&quot;thoughts/颜色与命名&quot;]">颜色与命名</button><span class="explanation">试着用一颗草莓和一片叶子来回答。</span></li><li><button type="button" data-notes="[&quot;references/感质倒置&quot;]">感质倒置</button><span class="explanation">从这里回到最初的实验。</span></li></ul><h2 class="intro-zh">我喜欢的事</h2><ul class="interests intro-zh"><li><button type="button" data-swarm="meditation" data-works="meditation">冥想</button><span class="explanation">这里有两本关于冥想的书。</span></li><li><button type="button" data-swarm="emergence">涌现</button><span class="explanation">每颗粒子只调整自己的位置和相位。看看它们一起画出了什么。</span></li></ul><p class="about-closing intro-zh">在「我眼中的世界」里，三篇示例笔记连成了一个小小的环。</p><h2 class="intro-en">Start with a question</h2><ul class="beliefs intro-en"><li><button type="button" data-notes="[&quot;thoughts/thought-experiments/红绿色盲&quot;]">Does your red look like mine?</button><span class="explanation">Open the experiment and swap the two colors.</span></li><li><button type="button" data-notes="[&quot;thoughts/颜色与命名&quot;]">Naming colors</button><span class="explanation">Try answering with a strawberry and a leaf.</span></li><li><button type="button" data-notes="[&quot;references/感质倒置&quot;]">Inverted qualia</button><span class="explanation">Follow the link back to the experiment.</span></li></ul><h2 class="intro-en">What I like</h2><ul class="interests intro-en"><li><button type="button" data-swarm="meditation" data-works="meditation">Meditation</button><span class="explanation">Here are two books about meditation.</span></li><li><button type="button" data-swarm="emergence">Emergence</button><span class="explanation">Each dot adjusts its own position and phase. See what they draw together.</span></li></ul><p class="about-closing intro-en">In “The world I see,” the three sample notes form a small loop.</p></div></div><!-- /ABOUT -->
     </div>
 
@@ -201,7 +201,7 @@
   </section>
 </main>
 
-<!-- 页内预览，按需打开。 -->
+<!-- In-page previews open on demand. -->
 <aside id="work-hint" popover="manual"></aside>
 <dialog id="work-viewer" aria-labelledby="work-name">
   <div class="viewer-inner">

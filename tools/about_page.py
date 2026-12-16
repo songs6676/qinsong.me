@@ -1,4 +1,4 @@
-"""从指定的两篇 Obsidian 笔记生成首页。阅读时从 introduction() 开始。"""
+"""Build the home page from two Obsidian notes. Start with introduction()."""
 
 from html import escape
 import json
@@ -39,8 +39,8 @@ ZH_TERMS = {
     "简单、清楚": "simplicity & clarity",
 }
 HIGHLIGHT = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, TOPICS)) + r")(?!\w)", re.I)
-# Chinese phrases need no spaces around them. Prefer the longer match when
-# a term like 第一性原理 is also the beginning of a longer label.
+# Chinese terms can appear without spaces. Match the longest term first
+# so a shorter prefix cannot hide the rest of a label.
 ZH_HIGHLIGHT = re.compile("|".join(map(re.escape, sorted(ZH_TERMS, key=len, reverse=True))))
 EFFECTS = {"meditation", "emergence"}
 WORK_TOPICS = {
@@ -53,7 +53,7 @@ CHAT_WORD = {"en": re.compile(r"\bchat\b", re.I), "zh": re.compile("交流")}
 
 
 def introduction(root, notes, expanded=False):
-    """两种语言独立读取，缺失时只提示对应语言，避免显示过期简介。"""
+    """Load each language separately so a missing introduction affects only that language."""
     outlines = {}
     missing = []
     for language in ABOUT_SOURCES:

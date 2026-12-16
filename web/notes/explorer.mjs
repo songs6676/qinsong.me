@@ -1,7 +1,7 @@
 import { bilingual } from "../language.mjs";
 import { noteTree, folderName } from "./note-tree.mjs";
 
-// 目录单独保存展开和搜索状态。切换文章不应让读者失去当前的目录位置。
+// Keep folder and search state in the explorer so readers keep their place when switching notes.
 export function createExplorer(orderedNotes, noteLink, preview) {
   const explorer = document.querySelector("#world-explorer");
   const toggle = document.querySelector("#explorer-toggle");
@@ -75,10 +75,10 @@ export function createExplorer(orderedNotes, noteLink, preview) {
 
   return function showExplorer(id, enteringWorld) {
     currentId = id;
-    // 在总览直接显示搜索和目录。进入文章时收起，桌面目录始终可见。
+    // Mobile expands the explorer only on the overview. Desktop keeps it open.
     toggle.setAttribute("aria-expanded", String(id === "index"));
     if (enteringWorld) search.value = "";
-    // 从图谱或最近更新选文章时，新路径可能更高。先收完原目录，避免中途撑开。
+    // Finish collapsing before a new folder path can make the panel taller.
     const closing =
       id !== "index" &&
       panel.getAnimations().find((motion) => motion.transitionProperty === "grid-template-rows");

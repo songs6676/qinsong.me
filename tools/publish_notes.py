@@ -1,4 +1,4 @@
-"""将 website 勾选的正文交给 Quartz，输出网页使用的索引和文章。"""
+"""Use Quartz to build articles and the site index from notes with the website flag enabled."""
 
 import argparse
 from collections import defaultdict, deque, namedtuple
@@ -307,7 +307,7 @@ def export(source_files, attachments, generated, started):
         atomic_write(DIST / "pages" / name, data)
     atomic_write(DIST / "notes.mjs", "export default " + json.dumps(public, ensure_ascii=False) + ";\n")
     atomic_write(HISTORY, json.dumps({"notes": history}, ensure_ascii=False))
-    # 每次重建都替换清单，未勾选的笔记随即移出。清单留在本机，不进网页目录。
+    # Rebuild the list outside the web root so it stays private and drops deselected notes.
     atomic_write(HISTORY.with_name("pending-translations.json"), json.dumps(pending, ensure_ascii=False, indent=2))
     if pending:
         print(f"有 {len(pending)} 篇笔记待翻译，见 output/pending-translations.json", flush=True)
@@ -319,7 +319,7 @@ def export(source_files, attachments, generated, started):
 
 
 def approved_images(folder):
-    """只从网站配图目录找附件，避免通过引用读到个人库的其他文件。"""
+    """Limit attachments to the site image folder so links cannot expose other vault files."""
     if not folder.is_dir() or folder.resolve() != folder:
         return set()
     return {
@@ -343,7 +343,7 @@ def build(images, files):
             data = path.read_bytes()
             if path.stat().st_mtime_ns != stat.st_mtime_ns:
                 raise OSError("Workbench changed while copying, retrying on the next check")
-            # 在交给 Quartz 前复查勾选状态，防止扫描后用户刚好取消了勾选。
+            # The user may have deselected this note since the scan. Recheck before staging.
             entry = website_entry(data)
             if entry is None:
                 raise OSError("Website selection changed while copying")
@@ -372,7 +372,7 @@ def refresh(assets, website, prior=None):
     if TRANSLATIONS.is_file():
         current[TRANSLATIONS] = stamp(TRANSLATIONS)
     if current != prior:
-        # 空集合也必须构建，否则最后一篇撤下后仍会留在网页里。
+        # Build even an empty selection so removing the last note clears it from the site.
         build(images, selected)
     return current
 

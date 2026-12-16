@@ -1,4 +1,4 @@
-/* 笔记总览和正文共用同一份目录。 */
+/* The overview and individual notes share one explorer. */
 .eyebrow {
   color: var(--muted);
   font-size: 0.84rem;
@@ -75,7 +75,7 @@
 #world-explorer details[open] > summary::before {
   transform: translateY(-0.12rem) rotate(45deg);
 }
-/* 保留原生 details 的键盘操作。收起时等行高归零，再让浏览器隐藏内容。 */
+/* Keep native keyboard support for details. Hide the contents only after the row collapses. */
 @media (prefers-reduced-motion: no-preference) {
   #world-explorer details::details-content {
     display: grid;
@@ -255,7 +255,7 @@
   #explorer-toggle[aria-expanded="true"]::after {
     transform: rotate(0);
   }
-  /* 搜索结果和嵌套目录的高度会变，让网格按实际内容伸缩。 */
+  /* Let the grid follow the height of search results and nested folders. */
   #explorer-content {
     display: grid;
     grid-template-rows: 1fr;
@@ -276,7 +276,7 @@
   }
 }
 
-/* 总览、关系图与最近更新。 */
+/* Overview, graph and recent updates. */
 .garden.preparing[hidden] {
   display: grid !important;
   visibility: hidden;

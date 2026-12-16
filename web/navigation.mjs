@@ -38,7 +38,7 @@ window.addEventListener("site-view-change", close);
 mobile.addEventListener("change", syncWidth);
 syncWidth();
 
-// 菜单只改变地址。这里把地址解析为页面、笔记和段落锚点。
+// The menu only changes the URL. Parse its hash here to find the page, note and paragraph anchor.
 export const noteHref = (id) => "#world/" + encodeURIComponent(id);
 
 function decodePart(value) {
@@ -65,7 +65,7 @@ export function readRoute(notes, hasTopics) {
   return { page, id: "index" };
 }
 
-// 收藏归在首页。切换语言后根据文字宽度重新对齐下划线。
+// Favorites stays under About. Realign the underline when translated labels change tab widths.
 const primary = menu.querySelector(".primary");
 const nav = Object.fromEntries(
   Array.from(primary.querySelectorAll("[data-page]"), (a) => [a.dataset.page, a])

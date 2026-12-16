@@ -1,4 +1,4 @@
-"""本地预览只提供 web 静态资源、筛选后的笔记和双语首页。"""
+"""Serve only static web assets, selected notes and the bilingual home page for local preview."""
 
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -98,7 +98,7 @@ class Preview(SimpleHTTPRequestHandler):
 
 
 def preview_ready(port):
-    """两个启动入口共用本地服务，避免重复构建同一份笔记。"""
+    """Let both launchers reuse the same preview server to avoid building the notes twice."""
     conn = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         conn.request("GET", "/")

@@ -46,7 +46,7 @@ export class FrameClock {
   }
 }
 
-// 只有在地址里加 ?perf=1 时才采集数据。切换标签页时重新计时。
+// Collect samples only with ?perf=1. Reset the clock when the tab’s visibility changes.
 export function createFrameMonitor(canvas) {
   let start = null;
   let paints = 0,

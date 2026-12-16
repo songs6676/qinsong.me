@@ -7,7 +7,7 @@ import { createQuartzGraph } from "./quartz-graph.mjs";
 import { addExperiment } from "./thought-experiments.mjs";
 import { noteHref } from "../navigation.mjs";
 
-// 目录、总览和正文共用一份笔记索引和同一个图谱。索引只含已勾选的笔记。
+// The explorer, overview and articles share one graph and one index of selected notes.
 export function createReader(view, workbench, collection, currentRoute) {
   const article = view.querySelector("#note-article");
   const graphHost = view.querySelector("#world-graph");
@@ -63,7 +63,7 @@ export function createReader(view, workbench, collection, currentRoute) {
     backlinkTitle.hidden = !backlinks.childElementCount;
   }
 
-  // 总览把图谱放在标题下。读文章时，同一个图谱回到右栏。
+  // Move the same graph below the overview heading or into the sidebar when reading a note.
   function renderIndex() {
     view.classList.add("is-index");
     const heading = bilingual(document.createElement("h1"), "我眼中的世界", "The world I see");

@@ -60,7 +60,7 @@ html.field-cursor .favourite-cover {
   display: none;
 }
 @media (max-width: 690px) {
-  /* 手机首屏从问候语开始，页名仍可供辅助技术读取。 */
+  /* Start with the greeting on mobile. Keep the page heading available to screen readers. */
   #about-view #name {
     position: absolute;
     width: 1px;

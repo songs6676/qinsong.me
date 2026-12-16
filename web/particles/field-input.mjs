@@ -2,8 +2,8 @@ import { cursor as dot } from "../theme/theme-picker.mjs";
 import { RING_WIDTH, sweepCursor } from "./cursor-obstacle.mjs";
 import { DOT_SIZE, nearbyColor, releaseParticles } from "./particle-cursor.mjs";
 
-// 把鼠标、触控、封面吸附和调色盘交互统一为模拟使用的 mouse 状态。
-// 事件发生时再读取画布尺寸和活跃粒子，避免旋转或滚动后仍使用上一次布局。
+// Map pointer, touch, cover snapping and palette interactions to the simulation’s mouse state.
+// Read the canvas size and active particles at event time to account for scrolling and rotation.
 export function bindFieldInput(readField, pageObstacles) {
   const root = document.documentElement;
   let pointerId = null;
@@ -30,7 +30,7 @@ export function bindFieldInput(readField, pageObstacles) {
     return mouse.active && mouse.down && now - mouse.start >= holdDelay;
   }
 
-  // 光标使用屏幕像素，粒子模拟使用画布坐标。
+  // Convert the cursor’s screen pixels to simulation coordinates.
   function projectMouse({ unitsPerPixel, offset }) {
     mouse.x = dot.x * unitsPerPixel;
     mouse.y = (dot.y - offset) * unitsPerPixel;
@@ -208,7 +208,7 @@ export function bindFieldInput(readField, pageObstacles) {
   });
   window.addEventListener("blur", forgetPointer);
 
-  // 滚动时光标可能停在原处，但下面的元素已经变了。
+  // Scrolling can change what’s under a stationary cursor.
   function refreshHover() {
     if (!readField().playing || !hoverPoint) return clearPointer();
     const target = document.elementFromPoint(hoverPoint.clientX, hoverPoint.clientY);
