@@ -4,7 +4,7 @@
 
 ![A swarm of colored dots turns beside the words Song, The world I see](docs/song-en.gif)
 
-I’m Qinsong. You can call me Song. I built this bilingual personal site together with **[OpenAI Codex](https://openai.com/codex/)**.
+I’m Qinsong. You can call me Song. I built this personal site together with **[OpenAI Codex](https://openai.com/codex/)**.
 
 ## Run locally
 
