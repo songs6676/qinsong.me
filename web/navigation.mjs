@@ -61,6 +61,12 @@ export function readRoute(notes, hasTopics) {
   const anchor = decodePart(rawAnchor);
   if (id === "index" || Object.hasOwn(notes, id)) return { page, id, anchor };
 
+  // Keep bookmarks from before the note moved to Thoughts.
+  const replacement = "thoughts/quantifiable-pleasure";
+  if (id === "references/quantifiable_pleasure" && Object.hasOwn(notes, replacement)) {
+    history.replaceState(history.state, "", noteHref(replacement) + (rawAnchor ? "/" + rawAnchor : ""));
+    return { page, id: replacement, anchor };
+  }
   history.replaceState(history.state, "", noteHref("index"));
   return { page, id: "index" };
 }

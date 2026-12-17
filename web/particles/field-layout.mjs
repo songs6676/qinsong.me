@@ -81,8 +81,7 @@ export function measureObstacles(topics, library, cards, wholeColumn) {
 }
 
 // Cap the pixel count on high-density screens without changing simulation coordinates.
-export function resizeCanvas(ctx, rect, lite, worldWidth, worldHeight) {
-  const { canvas } = ctx;
+export function resizeCanvas(canvas, rect, lite) {
   const dpr = Math.min(
     devicePixelRatio || 1,
     2,
@@ -93,6 +92,11 @@ export function resizeCanvas(ctx, rect, lite, worldWidth, worldHeight) {
     height = Math.round(rect.height * dpr);
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
+}
 
+// Mobile browsers can restore a canvas with its transform reset between frames.
+export function clearField(ctx, worldWidth, worldHeight) {
+  const { canvas } = ctx;
   ctx.setTransform(canvas.width / worldWidth, 0, 0, canvas.height / worldHeight, 0, 0);
+  ctx.clearRect(0, 0, worldWidth, worldHeight);
 }

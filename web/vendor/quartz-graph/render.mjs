@@ -13,7 +13,6 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
   canvas.style.height = height+"px";
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
-  ctx.scale(canvas.width/width,canvas.height/height);
   graph.replaceChildren(canvas);
 
   const styles = getComputedStyle(graph);
@@ -107,6 +106,7 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     paintFrame = 0;
     if (signal.aborted) return;
     capture();
+    ctx.setTransform(canvas.width/width, 0, 0, canvas.height/height, 0, 0);
     ctx.clearRect(0,0,width,height);
     const adjacent = new Set([hoveredNodeId]);
     ctx.lineWidth = currentTransform.k;
@@ -238,6 +238,7 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
 
   d3.select(canvas).call(zoom);
 
+  canvas.addEventListener("contextrestored", schedulePaint, {signal});
   simulation.on("tick",schedulePaint);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) simulation.stop().tick(120);
   paint();

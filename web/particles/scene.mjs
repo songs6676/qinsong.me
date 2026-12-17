@@ -3,7 +3,7 @@ import { RING_WIDTH, resolveCursorContact } from "./cursor-obstacle.mjs";
 import { createPageObstacles } from "./content-mask.mjs";
 import { DOT_SIZE, steerAroundPointer } from "./particle-cursor.mjs";
 import { bindFieldInput } from "./field-input.mjs";
-import { measureOpening, coverBoxes, measureObstacles, resizeCanvas } from "./field-layout.mjs";
+import { measureOpening, coverBoxes, measureObstacles, resizeCanvas, clearField } from "./field-layout.mjs";
 import { FrameClock, createFrameMonitor, lerp } from "./frame-clock.mjs";
 import { AboutSwarm } from "./about-swarm.mjs";
 import {
@@ -180,7 +180,7 @@ function startScene() {
       }
     }
     for (const p of particles) p.radius = dotRadius;
-    resizeCanvas(ctx, rect, lite, W, H);
+    resizeCanvas(canvas, rect, lite);
     matchPopulation();
     if (onAbout) {
       // The two-column shelf has no space for a swarm down either side.
@@ -210,7 +210,7 @@ function startScene() {
       if (!inFlight()) {
         cancelAnimationFrame(frame);
         frame = 0;
-        ctx.clearRect(0, 0, W, H);
+        clearField(ctx, W, H);
       }
     }
   }
@@ -367,7 +367,7 @@ function startScene() {
 
   // Interpolate between physics steps to keep motion smooth across display refresh rates.
   function draw(mix = 1) {
-    ctx.clearRect(0, 0, W, H);
+    clearField(ctx, W, H);
     const flight = prepareFlight(
       ctx,
       canvas,
@@ -482,6 +482,7 @@ function startScene() {
     wake();
   }
   window.addEventListener("resize", resizeAndDraw);
+  canvas.addEventListener("contextrestored", resizeAndDraw);
   canvas.addEventListener("graph-flight", wake);
   window.addEventListener("site-view-change", () => {
     clock.reset();

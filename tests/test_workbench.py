@@ -78,6 +78,7 @@ class WorkbenchTest(unittest.TestCase):
                 <a href="../projects/Private">A label</a>
                 <div class="transclude"><a class="transclude-inner" href="../research/Private">Private</a></div>
                 <a href="../research/Private">Private</a>
+                <ul><li><a class="internal" href="../research/Private">Private</a></li></ul>
                 <svg><text><tspan>Private.excalidraw</tspan></text></svg>
                 <img src="../projects/Private.png" alt="Private"/>
                 <div class="transclude"><p>Quoted</p>
@@ -85,6 +86,8 @@ class WorkbenchTest(unittest.TestCase):
                 <p>Mine</p></article>""",encoding="utf-8")
             body = publish_notes.read_article(path,"thoughts/note",{"methods/read":"methods/read"},{},{},{"A label"})
             self.assertNotIn("Private",str(body))
+            self.assertIsNone(body.select_one("li .wb-unavailable"))
+            self.assertIsNotNone(body.select_one("span.wb-unavailable"))
             self.assertIn("A label",body.get_text())
             self.assertEqual([a["href"] for a in body.select("a")],
                              ["#world/methods%2Fread/intro","https://example.org/","#world/methods%2Fread"])

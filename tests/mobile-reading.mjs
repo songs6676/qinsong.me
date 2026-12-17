@@ -1,5 +1,23 @@
 import assert from "node:assert/strict";
 import { readingField, readingAlpha } from "../web/particles/mobile-reading.mjs";
+import { clearField } from "../web/particles/field-layout.mjs";
+
+// A restored high-DPI surface must keep the swarm centred without a resize event.
+const surface = {
+  canvas: { width: 824, height: 1678 },
+  setTransform(x, b, c, y, dx, dy) {
+    this.scale = [x, y];
+    assert.deepEqual([b, c, dx, dy], [0, 0, 0, 0]);
+  },
+  clearRect(x, y, w, h) {
+    assert.deepEqual([x, y, w, h], [0, 0, 340, 692]);
+    assert.deepEqual(this.scale, [824 / w, 1678 / h]);
+  },
+};
+for (const previous of [[1, 1], [2, 2]]) {
+  surface.scale = previous;
+  clearField(surface, 340, 692);
+}
 
 const field = (y) => readingField(y, 80, 960, 820, 300);
 assert.equal(field(0).count, 300);

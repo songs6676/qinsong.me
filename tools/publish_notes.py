@@ -161,6 +161,10 @@ def read_article(path, slug, aliases, attachments, assets, captions=()):
             element.decompose()
         elif element.get_text(strip=True) in captions:
             element.unwrap()
+        elif (element.parent.name == "li" and element.parent.parent.name == "ul"
+              and len(element.parent.contents) == 1 and "internal" in element.get("class", [])):
+            # Omit a bare link to a withdrawn note. Preserve prose and explicit captions.
+            element.parent.decompose()
         else:
             fallback = page.new_tag("span", attrs={"class": "wb-unavailable"})
             label(page, fallback, "〔引用未收录〕", "[unavailable reference]")
