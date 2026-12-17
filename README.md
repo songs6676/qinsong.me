@@ -1,6 +1,6 @@
 # qinsong.me
 
-[Website](https://qinsong-me.songs061207.workers.dev/) · [Code](#code) · [Credits](CREDITS.md)
+[Website](https://qinsong.me/) · [Code](#code) · [Credits](CREDITS.md)
 
 ![A swarm of colored dots turns beside the words Song, The world I see](docs/song-en.gif)
 
