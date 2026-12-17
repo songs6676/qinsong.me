@@ -152,7 +152,7 @@ function drawSvgs(ctx, scope) {
 
 function drawImagesAndDetails(ctx) {
   for (const img of document.images) {
-    if (!visible(img)) continue;
+    if (!visible(img) || img.style.opacity === "0") continue;
     const r = img.getBoundingClientRect();
     if (!img.naturalWidth || new URL(img.currentSrc, location.href).origin !== location.origin)
       continue;
@@ -212,18 +212,24 @@ function drawImagesAndDetails(ctx) {
 }
 
 export function createPageObstacles(canvas) {
-  const mask = document.createElement("canvas");
-  const ctx = mask.getContext("2d", { willReadFrequently: true });
   const header = document.querySelector(".top");
   const main = document.getElementById("about-view");
   const preview = document.querySelector("#note-preview");
   let dirty = true;
-  let collider;
-  const textBoxes = [];
+  // Keep at most two surfaces. Scrolling changes the visible text, but
+  // returning to the same opening needs neither layout nor a pixel readback.
+  const mobile = matchMedia("(max-width: 689px), (pointer: coarse)");
+  let opening, other, current;
   const invalidate = () => {
     dirty = true;
+    if (opening) opening.collider = null;
   };
-  const observer = new MutationObserver(invalidate);
+  const observer = new MutationObserver((records) => {
+    // Loading a shelf thumbnail below the mobile opening cannot move text.
+    if (opening && records.every(({ target }) => target.closest?.(".favourites .work-art"))) {
+      dirty = true;
+    } else invalidate();
+  });
   for (const tree of [main, header])
     observer.observe(tree, {
       subtree: true,
@@ -232,7 +238,12 @@ export function createPageObstacles(canvas) {
       attributes: true,
       attributeFilter: ["class", "hidden", "aria-current", "open"],
     });
-  for (const name of ["load", "scroll", "resize", "animationend", "input", "focusin", "focusout"]) {
+  window.addEventListener("scroll", () => { dirty = true; }, { passive: true, capture: true });
+  window.addEventListener("load", (event) => {
+    if (opening && event.target.closest?.(".favourites .work-art")) dirty = true;
+    else invalidate();
+  }, true);
+  for (const name of ["resize", "animationend", "input", "focusin", "focusout"]) {
     window.addEventListener(name, invalidate, { passive: true, capture: true });
   }
   window.addEventListener("hashchange", invalidate);
@@ -244,15 +255,16 @@ export function createPageObstacles(canvas) {
     // As a new layout appears, let the travelling swarm pass behind it
     // without ejecting particles from underneath new text or images.
     occlude(field, worldWidth, worldHeight) {
+      if (!current || dirty) return;
       field.save();
       field.globalCompositeOperation = "destination-out";
-      field.drawImage(mask, 0, 0, worldWidth, worldHeight);
+      field.drawImage(current.mask, 0, 0, worldWidth, worldHeight);
       field.restore();
     },
     nearText(x, y, worldWidth, worldHeight) {
-      this.read(worldWidth, worldHeight);
+      if (!this.read(worldWidth, worldHeight)) return false;
       const padding = 4;
-      return textBoxes.some(
+      return current.textBoxes.some(
         (box) =>
           x >= box.left - padding &&
           x <= box.right + padding &&
@@ -261,9 +273,17 @@ export function createPageObstacles(canvas) {
       );
     },
     read(worldWidth, worldHeight) {
-      if (!dirty) return collider;
+      if (!dirty) return current.collider;
+      const atOpening = mobile.matches && scrollY === 0;
+      if (atOpening && opening?.collider) {
+        current = opening;
+        dirty = false;
+        return current.collider;
+      }
       const r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return collider;
+      if (!r.width || !r.height) return null;
+      current = atOpening ? (opening ??= surface()) : (other ??= surface());
+      const { mask, ctx, textBoxes } = current;
       dirty = false;
       const scale = Math.min(1.5, Math.sqrt(1100000 / (r.width * r.height)));
       const width = Math.max(1, Math.round(r.width * scale));
@@ -289,12 +309,18 @@ export function createPageObstacles(canvas) {
         drawPageText(ctx, r, textBoxes, preview);
         drawSvgs(ctx, preview);
       }
-      collider = createContentCollider(
+      current.collider = createContentCollider(
         ctx.getImageData(0, 0, width, height),
         width / worldWidth,
         height / worldHeight
       );
-      return collider;
+      return current.collider;
     },
   };
+}
+
+function surface() {
+  const mask = document.createElement("canvas");
+  const ctx = mask.getContext("2d", { willReadFrequently: true });
+  return { mask, ctx, textBoxes: [], collider: null };
 }

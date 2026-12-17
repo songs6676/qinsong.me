@@ -108,8 +108,8 @@ export function initLanguage() {
       return;
     }
     const copy = document.querySelectorAll(
-      ".primary [data-en], .about-copy, #favourites [data-localize]:not(img), " +
-        ".work-caption, #collection-view [data-localize]:not([data-en-label]), " +
+      ".primary [data-en], .about-copy, #favourites [data-localize]:not(.work-art), " +
+        ".work-caption, #collection-view [data-localize]:not([data-en-label], .work-art), " +
         "#world-view [data-localize]:not([data-en-label], #world-graph)"
     );
     const elements = [button, ...Array.from(copy).filter((el) => el.getClientRects().length)];

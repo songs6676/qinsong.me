@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readingField, readingAlpha } from "../web/particles/mobile-reading.mjs";
+import { readingField, readingAlpha, restoreReading } from "../web/particles/mobile-reading.mjs";
 import { clearField } from "../web/particles/field-layout.mjs";
 
 // A restored high-DPI surface must keep the swarm centred without a resize event.
@@ -40,4 +40,16 @@ for (let y = 1; y <= 960; ++y) {
   previous = current;
 }
 assert.equal(readingAlpha(field(0), 299), 1);
+const shelf = field(960), opening = field(0);
+let restored = restoreReading(shelf, opening, 500);
+assert.ok(restored.count > 0 && restored.count < 100);
+for (let i = 0; i < 12; i++) {
+  const next = restoreReading(restored, opening, 16);
+  assert.ok(next.count >= restored.count && next.count <= restored.count + 30);
+  restored = next;
+}
+assert.equal(restored, opening);
+assert.equal(restoreReading(restored, shelf, 16), shelf);
+assert.equal(restoreReading(opening, null, 16), null);
+assert.equal(restoreReading(null, opening, 16), opening);
 console.log("PASS: mobile opening, reading budget, soft removal and full stop at covers");

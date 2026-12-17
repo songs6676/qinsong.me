@@ -27,6 +27,16 @@ let steps = 0;
 c.advance(1, () => steps++);
 c.advance(700, () => steps++);
 assert(steps <= 3);
+const mobile = new m.FrameClock(60, false);
+let mobileSteps = 0;
+const count = () => mobileSteps++;
+for (let i = 0; i <= 120; i++) mobile.advance(i * 1000 / 120, count, 1, true);
+assert.equal(mobileSteps, 30);
+assert.equal(mobile.advance(1050, count, 1).steps, 1);
+assert.equal(mobile.advance(1051, count, 1).steps, 0);
+const fraction = mobile.advance(1058, count, 1).mix;
+assert.equal(mobile.advance(1058, count, 1, true).mix, fraction);
+assert.equal(mobile.advance(1058, count, 1).mix, fraction);
 assert.equal(m.lerp(4, 10, 0.5), 7);
 assert(Math.abs((1 - m.fade(1000 / 45 / 2, 45)) ** 2 - 0.58) < 1e-10);
 console.log(

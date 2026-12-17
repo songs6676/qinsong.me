@@ -22,3 +22,12 @@ export function readingField(y, start, end, height, total) {
 export function readingAlpha(field, index) {
   return field.opacity * smooth((field.cutoff - index) / feather);
 }
+
+// A fling can cross the entire reading area between frames. Remove particles
+// immediately on the way down, but let them rejoin over at most 180 ms on return.
+export function restoreReading(previous, target, elapsed) {
+  if (!previous || !target || target.cutoff <= previous.cutoff) return target;
+  const cutoff = previous.cutoff + (Math.min(32, elapsed) * (300 + feather)) / 180;
+  if (cutoff >= target.cutoff) return target;
+  return { ...target, cutoff, count: Math.min(target.count, Math.ceil(cutoff)) };
+}

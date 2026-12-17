@@ -1,7 +1,6 @@
 import { createCollection } from "./collections/collection.mjs";
 import { noteHref, readRoute, selectTab } from "./navigation.mjs";
 import { loadWorkbenchNote, scrollToNoteAnchor } from "./notes/article.mjs";
-import { createReader } from "./notes/reader.mjs";
 import workbench from "./workbench/notes.mjs";
 
 // All three views share one index of selected notes and the same navigation state.
@@ -14,8 +13,13 @@ const views = {
   collection: qs("#collection-view"),
 };
 let active = { page: "about", id: null };
-const reader = createReader(views.world, workbench, collection, () => active);
-const { article: noteArticle, graph, preview } = reader;
+const noteArticle = qs("#note-article");
+let reader;
+// Warm the module on intent. Create the graph and its listeners only on entry.
+const worldLink = qs('[data-page="world"]');
+for (const event of ["pointerenter", "focus", "pointerdown"]) {
+  worldLink.addEventListener(event, () => import("./notes/reader.mjs").catch(() => {}), { once: true });
+}
 const shelf = qs("#favourites");
 const topics = qs("#about-topics");
 if (topics) {
@@ -53,6 +57,19 @@ function applyRoute(first = false) {
   const next = readRoute(workbench, !!topics),
     old = active,
     changed = next.page !== old.page;
+  if (next.page === "world" && !reader) {
+    // A second click or Back can change the destination during the download.
+    const hash = location.hash;
+    import("./notes/reader.mjs").then(({ createReader }) => {
+      if (location.hash !== hash || reader) return;
+      reader = createReader(views.world, workbench, collection, () => active);
+      applyRoute(first);
+    }, (error) => {
+      console.warn("Reader could not load", error);
+      if (location.hash === hash) location.hash = "#about";
+    });
+    return;
+  }
   selectTab(next.page);
   if (!first && !changed && next.id === old.id) {
     active = next;
@@ -83,20 +100,20 @@ function cancelTransition() {
   collection.dismiss();
   pendingNote?.abort();
   pendingNote = null;
-  preview.close();
+  reader?.preview.close();
   for (const animation of views.world.getAnimations({ subtree: true })) {
     if (animation.id === "topic-arrival") animation.cancel();
   }
   if (departure) {
     departure.cancel();
-    graph.cancelDeparture();
+    reader?.graph.cancelDeparture();
     views.world.classList.remove("preparing");
   }
   departure = null;
 }
 
 function switchPage(old, next) {
-  if (old.page === "world") graph.depart();
+  if (old.page === "world") reader.graph.depart();
   else if (next.id !== "index") next.origin = topicOrigin(next.id);
   const shift = next.page === "world" ? -12 : 12;
   const out = views[old.page].animate(
@@ -116,7 +133,7 @@ function switchPage(old, next) {
 // Update the active view, explorer and graph before the particle canvas measures the layout.
 function showView(next, { enter = false, first = false, request } = {}) {
   const changed = active.page !== next.page;
-  if (active.page === "world" && changed) graph.hide();
+  if (active.page === "world" && changed) reader.graph.hide();
   active = next;
   document.body.dataset.view = active.page;
   for (const [key, el] of Object.entries(views)) {
@@ -144,7 +161,7 @@ function prepareIndex(out, next) {
       reader.renderIndex();
       next.prepared = true;
     },
-    () => graph.prepareIndex(),
+    () => reader.graph.prepareIndex(),
   ];
   function advance() {
     if (departure !== out) return;

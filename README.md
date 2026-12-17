@@ -43,6 +43,8 @@ The [local preview](http://127.0.0.1:4188/#about) watches for edits. The [export
 - About reads [two separate outlines](content/example/Workbench/Projects/qinsong.me/). Put approved images in `content/Assets/`.
 - For an external vault, put translations in `output/notes.en.json` using [this format](content/notes.en.json). Check `output/pending-translations.json` for missing passages. Keep `output/` private.
 
+After setup, `python tools/static_assets.py` bundles the checked-in site and prints the output directory. It leaves local drafts out of the build.
+
 </details>
 
 ## Thanks

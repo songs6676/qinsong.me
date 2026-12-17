@@ -1,5 +1,5 @@
 import covers from "../covers/catalog.mjs";
-import { bilingual } from "../language.mjs";
+import { bilingual, localize, t } from "../language.mjs";
 import { bindNoteTitle } from "../notes/article.mjs";
 
 import {
@@ -44,25 +44,65 @@ function harrisEpisode() {
   return block;
 }
 
-function artwork(work, eager = false) {
+// Start the four home thumbnails shortly before the shelf enters the screen.
+// The full gallery can use native lazy loading as its rows become visible.
+const deferred = new WeakMap();
+const approaching = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    approaching.unobserve(target);
+    deferred.get(target)();
+    deferred.delete(target);
+  }
+}, { rootMargin: "800px 0px" });
+
+function artwork(work, mode = "tile") {
   const frame = element("span", "work-art");
   const { zh, en } = covers[work.id];
-  for (const src of new Set([zh, en])) {
+  const shared = zh === en || (zh.full && zh.full === en.full);
+  const editions = new Map();
+  let selected;
+  function show() {
+    const edition = t(zh, en);
+    selected = edition;
+    if (editions.has(edition)) {
+      const existing = editions.get(edition);
+      if (existing.naturalWidth) reveal(existing);
+      return;
+    }
     const img = new Image();
     img.alt = "";
-    img.loading = eager ? "eager" : "lazy";
     img.decoding = "async";
-    if (zh !== en) img.className = src === zh ? "art-zh" : "art-en";
-    img.src = src;
+    img.loading = mode === "tile" ? "lazy" : "eager";
+    img.style.opacity = editions.size ? "0" : "1";
+    img.onload = () => {
+      if (selected === edition) reveal(img);
+    };
+    editions.set(edition, img);
     frame.append(img);
+    // Development uses the original paths. Publication adds responsive variants.
+    if (mode !== "full" && edition.srcset) {
+      img.sizes = mode === "mini" ? "64px" : "(max-width: 690px) 43vw, 180px";
+      img.srcset = edition.srcset;
+      img.src = edition.thumb;
+    } else img.src = edition.full ?? edition;
+    if (mode === "home") img.decode().catch(() => {});
   }
+  function reveal(active) {
+    for (const img of editions.values()) img.style.opacity = img === active ? "1" : "0";
+  }
+  const load = () => shared ? show() : localize(frame, show);
+  if (mode === "home") {
+    deferred.set(frame, load);
+    approaching.observe(frame);
+  } else load();
   return frame;
 }
 
-function stackedArt(pair, eager = false) {
+function stackedArt(pair, mode) {
   const stack = element("span", "work-pair");
   const [front, back] = pair.versions;
-  stack.append(artwork(back, eager), artwork(front, eager));
+  stack.append(artwork(back, mode), artwork(front, mode));
   return stack;
 }
 
@@ -152,7 +192,7 @@ export function createCollection(notes) {
   function display(work) {
     const restoreFocus = scene.contains(document.activeElement);
     current = work;
-    scene.replaceChildren(artwork(work, true), details(work, true));
+    scene.replaceChildren(artwork(work, "full"), details(work, true));
     // Replacing the focused version button would send the next arrow key to the page.
     if (restoreFocus) {
       const button = scene.querySelector('[aria-pressed="true"]') ?? viewer.querySelector(".work-close");
@@ -188,7 +228,7 @@ export function createCollection(notes) {
     button.type = "button";
     button.setAttribute("aria-haspopup", "dialog");
     const stacked = !onHome && work === bladeRunner.versions[0];
-    const art = stacked ? stackedArt(bladeRunner) : artwork(work, picks.includes(work.id));
+    const art = stacked ? stackedArt(bladeRunner) : artwork(work, onHome ? "home" : "tile");
     const title = stacked ? bladeRunner.title : work.title;
     if (onHome) {
       art.classList.add("favourite-cover");
@@ -238,7 +278,7 @@ export function createCollection(notes) {
     button.setAttribute("aria-haspopup", "dialog");
     const copy = element("span", "");
     const paired = items === mindWorks && work === brain.versions[0];
-    button.append(paired ? stackedArt(brain, true) : artwork(work, true));
+    button.append(paired ? stackedArt(brain, "mini") : artwork(work, "mini"));
     copy.append(element("strong", "", paired ? brain.title : work.title));
     if (!compact) copy.append(element("small", "", work.credit));
     button.append(copy);

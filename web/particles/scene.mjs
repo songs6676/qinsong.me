@@ -15,7 +15,7 @@ import {
   updateSwarm,
 } from "./swarmalators.mjs";
 import { ScrollSwarm } from "./scroll-swarm.mjs";
-import { readingField, readingAlpha } from "./mobile-reading.mjs";
+import { readingField, readingAlpha, restoreReading } from "./mobile-reading.mjs";
 import { startTransfer, remainderOpacity } from "./swarm-transition.mjs";
 
 // Setup is at the end of startScene. Each frame handles scrolling, physics and drawing.
@@ -52,8 +52,11 @@ function startScene() {
   const particles = [];
   let active = particles,
     reading = null,
+    targetReading = null,
     readingEnd = Infinity,
-    scrollUntil = 0;
+    scrollUntil = 0,
+    fastUntil = 0;
+  let lastScroll = scrollY, lastScrollTime = performance.now();
   const scrollSwarm = new ScrollSwarm();
   const intro = document.querySelector(".about-copy");
   const library = document.getElementById("favourites");
@@ -186,21 +189,32 @@ function startScene() {
       // The two-column shelf has no space for a swarm down either side.
       const phone = compact.matches && Math.min(rect.width, rect.height) <= 690;
       readingEnd = phone ? Math.max(0, shelfTop - innerHeight) : Infinity;
-      updateReading();
+      updateReading(true);
     }
   }
 
-  function updateReading() {
-    const asleep = !active.length;
+  function updateReading(layout = false) {
     const start = Math.min(leadIn + 0.35 * scrollSwarm.range, readingEnd * 0.35);
-    reading =
+    targetReading =
       playing && Number.isFinite(readingEnd)
         ? readingField(scrollY, start, readingEnd, innerHeight, particles.length)
         : null;
-    const count = reading?.count ?? particles.length;
-    if (count === particles.length) active = particles;
-    else if (count !== active.length) active = particles.slice(0, count);
+    // The first point wakes the loop when the previous frame had none.
+    if (layout || !reading || !targetReading || targetReading.cutoff <= reading.cutoff) {
+      setReading(targetReading);
+    } else if (!active.length) {
+      setReading(restoreReading(reading, targetReading, 1));
+    }
+  }
+
+  function setReading(field) {
+    reading = field;
+    const count = field?.count ?? particles.length;
     if (monitor) canvas.dataset.active = String(count);
+    if (count === active.length) return;
+    const asleep = !active.length;
+    if (count === particles.length) active = particles;
+    else active = particles.slice(0, count);
     if (asleep === !count) return;
     clock.reset();
     if (count) {
@@ -422,7 +436,12 @@ function startScene() {
     () => {
       if (leadIn) positionField();
       if (currentView === "about" && reading) {
-        scrollUntil = performance.now() + 120;
+        const now = performance.now();
+        const dy = Math.abs(scrollY - lastScroll);
+        if (dy > Math.max(1, now - lastScrollTime) * 1.5) fastUntil = now + 72;
+        lastScroll = scrollY;
+        lastScrollTime = now;
+        scrollUntil = now + 120;
         updateReading();
       }
       input.refreshHover();
@@ -433,9 +452,13 @@ function startScene() {
   // Pause the frame loop in hidden tabs and when mobile readers reach Favorites.
   function animate(time) {
     frame = 0;
+    if (reading !== targetReading && currentView === "about") {
+      const elapsed = clock.last === null ? 0 : Math.max(0, time - clock.last);
+      setReading(restoreReading(reading, targetReading, elapsed));
+    }
     const tick =
       currentView === "about" && active.length
-        ? clock.advance(time, step)
+        ? clock.advance(time, step, reading ? 1 : 3, reading && time < fastUntil)
         : { mix: 1, steps: 0, elapsed: 0 };
     draw(tick.mix);
     monitor?.sample(time, tick);
@@ -481,7 +504,17 @@ function startScene() {
     draw();
     wake();
   }
-  window.addEventListener("resize", resizeAndDraw);
+  // Browser chrome and the observed elements can resize in the same frame.
+  // Measure the resulting layout once, without delaying route changes.
+  let pendingResize = 0;
+  function scheduleResize() {
+    if (pendingResize) return;
+    pendingResize = requestAnimationFrame(() => {
+      pendingResize = 0;
+      resizeAndDraw();
+    });
+  }
+  window.addEventListener("resize", scheduleResize);
   canvas.addEventListener("contextrestored", resizeAndDraw);
   canvas.addEventListener("graph-flight", wake);
   window.addEventListener("site-view-change", () => {
@@ -491,12 +524,12 @@ function startScene() {
   document.getElementById("about-view").addEventListener("animationend", (e) => {
     if (e.animationName === "arrive") resizeAndDraw();
   });
-  const layout = new ResizeObserver(resizeAndDraw);
+  const layout = new ResizeObserver(scheduleResize);
   layout.observe(canvas);
   layout.observe(intro);
   layout.observe(library);
   if (topics) layout.observe(topics);
-  compact.addEventListener("change", resizeAndDraw);
+  compact.addEventListener("change", scheduleResize);
   root.addEventListener("site-theme-change", () => {
     paper = root.dataset.theme === "paper";
     pageObstacles.invalidate();

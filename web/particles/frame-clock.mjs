@@ -13,10 +13,11 @@ export class FrameClock {
     this.last = null;
     this.lastPaint = null;
     this.debt = 0;
+    this.stepPeriod = this.period;
     this.beat = 0;
     this.refresh = 0;
   }
-  advance(now, step) {
+  advance(now, step, maxSteps = 3, halfRate = false) {
     const raw = this.last === null ? 0 : Math.max(0, now - this.last);
     this.last = now;
     if (raw > 3 && raw < 36) {
@@ -24,13 +25,18 @@ export class FrameClock {
       else if (raw < this.refresh * 1.5) this.refresh += (raw - this.refresh) * 0.12;
     }
     const dt = Math.min(67, raw);
-    this.debt = Math.min(this.debt + dt, this.period * 3);
+    // Preserve the interpolation fraction when a fast swipe changes cadence.
+    const period = halfRate ? this.period * 2 : this.period;
+    this.debt = this.debt * (period / this.stepPeriod) + dt;
+    this.stepPeriod = period;
     let steps = 0;
-    while (this.debt + 1e-7 >= this.period && steps < 3) {
-      this.debt = Math.max(0, this.debt - this.period);
+    while (this.debt + 1e-7 >= period && steps < maxSteps) {
+      this.debt = Math.max(0, this.debt - period);
       step();
       steps++;
     }
+    // Discard missed whole steps instead of carrying a stall into the next frame.
+    if (this.debt >= period) this.debt %= period;
     const divisor = this.lite
       ? Math.max(1, Math.round(1000 / ((this.refresh || 1000 / 60) * 30)))
       : 1;
@@ -42,7 +48,7 @@ export class FrameClock {
       this.lastPaint = now;
       this.beat = 0;
     }
-    return { dt, mix: Math.min(1, this.debt / this.period), paint, elapsed, steps };
+    return { dt, mix: this.debt / period, paint, elapsed, steps };
   }
 }
 

@@ -98,10 +98,6 @@
   filter: drop-shadow(0 2px 3px #0002);
   transition: opacity 0.36s ease;
 }
-:root[lang="zh-CN"] .art-en,
-:root[lang="en"] .art-zh {
-  opacity: 0;
-}
 .work-caption {
   display: grid;
   text-align: center;
