@@ -69,6 +69,24 @@ class WorkbenchTest(unittest.TestCase):
             (assets / "included.png").touch()
             self.assertEqual(publish_notes.approved_images(assets), {assets / "included.png"})
 
+    def test_strip_quartz_link_icons_only(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "example.html"
+            path.write_text("""<article>
+                <h2 id="research">Research<a role="anchor" href="#research"><svg><path/></svg></a></h2>
+                <a href="#research">Jump to research</a>
+                <a href="https://example.org/">Paper<svg class="external-icon"><path/></svg></a>
+                <figure><svg><path/></svg></figure>
+            </article>""", encoding="utf-8")
+            body = publish_notes.read_article(path, "thoughts/note", {}, {}, {})
+        self.assertEqual(body.select_one("h2#research").get_text(), "Research")
+        self.assertIsNone(body.select_one("h2 a, a svg"))
+        self.assertIsNotNone(body.select_one("figure svg path"))
+        self.assertEqual([(a.get_text(), a["href"]) for a in body.select("a")], [
+            ("Jump to research", "#world/thoughts%2Fnote/research"),
+            ("Paper", "https://example.org/"),
+        ])
+
     def test_citations(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "example.html"

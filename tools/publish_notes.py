@@ -137,7 +137,11 @@ def read_article(path, slug, aliases, attachments, assets, captions=()):
     article = page.find("article")
     if article is None:
         raise ValueError(f"Missing article for {slug}")
-    for tag in article.select("script,style,iframe,object,embed,form,.clipboard-button,.excalidraw-controls,.excalidraw-overlays"):
+    # Strip Quartz's link decorations but keep heading IDs and authored links.
+    for tag in article.select(
+        "script,style,iframe,object,embed,form,.clipboard-button,.excalidraw-controls,.excalidraw-overlays,"
+        'a[role="anchor"],a > svg.external-icon'
+    ):
         tag.decompose()
     # Quartz leaves an internal link with a raw file name when it cannot
     # resolve a transclusion. Do not let that name or block ID reach the site.
