@@ -41,6 +41,12 @@ syncWidth();
 // The menu only changes the URL. Parse its hash here to find the page, note and paragraph anchor.
 export const noteHref = (id) => "#world/" + encodeURIComponent(id);
 
+// Keep bookmarks working only while the renamed note is still published.
+const renamed = new Map([
+  ["references/quantifiable_pleasure", "thoughts/quantifiable-pleasure"],
+  ["thoughts/涌现", "thoughts/自然选择、演化与涌现"],
+]);
+
 function decodePart(value) {
   try {
     return value && decodeURIComponent(value);
@@ -61,9 +67,8 @@ export function readRoute(notes, hasTopics) {
   const anchor = decodePart(rawAnchor);
   if (id === "index" || Object.hasOwn(notes, id)) return { page, id, anchor };
 
-  // Keep bookmarks from before the note moved to Thoughts.
-  const replacement = "thoughts/quantifiable-pleasure";
-  if (id === "references/quantifiable_pleasure" && Object.hasOwn(notes, replacement)) {
+  const replacement = renamed.get(id);
+  if (replacement && Object.hasOwn(notes, replacement)) {
     history.replaceState(history.state, "", noteHref(replacement) + (rawAnchor ? "/" + rawAnchor : ""));
     return { page, id: replacement, anchor };
   }
