@@ -114,16 +114,6 @@ def find_local_image(url, attachments, assets):
     return "./workbench/assets/" + name
 
 
-def featured_flag(data):
-    # Read only a top-level boolean in frontmatter. Ordinary body text is never a flag.
-    header = re.match(rb"\A(?:\xef\xbb\xbf)?---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", data, re.M | re.S)
-    if header:
-        flag = re.search(rb"^featured:[ \t]*(true|false)[ \t]*(?:#.*)?\r?$", header[1], re.M | re.I)
-        if flag:
-            return flag[1].lower() == b"true"
-    return None
-
-
 def label(page, tag, zh, en):
     tag.clear()
     for lang, value in (("zh", zh), ("en", en)):
@@ -305,8 +295,8 @@ def export(source_files, attachments, generated, started):
         }
         if translated:
             public[slug]["titleEn"] = translations[slug]["title"]
-        if featured is not None and category.split("/")[0] == "Thoughts":
-            public[slug]["featured"] = featured
+        if featured:
+            public[slug]["featured"] = True
     for name, data in assets.items():
         path = DIST / "assets" / name
         if not path.exists():
@@ -355,13 +345,13 @@ def build(images, files):
             entry = website_entry(data)
             if entry is None:
                 raise OSError("Website selection changed while copying")
-            body, reference = entry
+            body = entry.body
             text = body.decode("utf-8")
             captions = set(re.findall(r"\[\[[^\]\n|]+\|([^\]\n]+)\]\]", text))
             captions.update(re.findall(r"(?<!!)\[([^\]\n]+)\]\([^)]+\)", text))
             source_files[relative] = SourceNote(
-                stat, sha256(body).hexdigest(), featured_flag(data), captions,
-                website_category(relative, reference),
+                stat, sha256(body).hexdigest(), entry.featured, captions,
+                website_category(relative, entry.reference),
             )
             dest = contents / relative
             dest.parent.mkdir(parents=True, exist_ok=True)

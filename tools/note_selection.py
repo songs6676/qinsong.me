@@ -1,8 +1,9 @@
-"""Read-only vault access. The website flag selects notes and website_reference sets the group."""
+"""Only website opts a note in. Its category and featured status are independent."""
 
 import os
 from pathlib import Path, PurePosixPath
 import re
+from typing import NamedTuple
 
 import yaml
 
@@ -10,8 +11,14 @@ import yaml
 FRONTMATTER = re.compile(rb"\A(?:\xef\xbb\xbf)?---[ \t]*\r?\n(.*?)^---[ \t]*\r?$(?:\n)?", re.M | re.S)
 
 
+class WebsiteEntry(NamedTuple):
+    body: bytes
+    reference: bool | None
+    featured: bool
+
+
 def website_entry(data):
-    """Only website opts in. A separate checkbox can override the displayed group."""
+    """Read all display options only after confirming the note is public."""
     header = FRONTMATTER.match(data)
     if not header or b"website" not in header[1]:
         return None
@@ -33,12 +40,12 @@ def website_entry(data):
 
     if checkbox("website") is not True:
         return None
-    return data[header.end():], checkbox("website_reference")
+    return WebsiteEntry(data[header.end():], checkbox("website_reference"), checkbox("featured") is True)
 
 
 def website_body(data):
     entry = website_entry(data)
-    return entry[0] if entry is not None else None
+    return entry.body if entry is not None else None
 
 
 def website_category(relative, reference):

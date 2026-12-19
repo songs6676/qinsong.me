@@ -67,6 +67,7 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
       id: note.id,
       index: note.index,
       title: noteTitle(siteNotes[note.id]),
+      featured: siteNotes[note.id].featured === true,
       group: note.group,
       ...noteAppearance(note, paper, compact),
       visible: true,

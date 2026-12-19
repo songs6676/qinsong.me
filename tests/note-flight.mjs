@@ -23,7 +23,10 @@ const slot = {
   getBoundingClientRect: () => ({ left, top: 150, bottom: 550 }),
   graphCleanup: { capture() {} },
 };
-const a = { index: 0, screenX: 20, screenY: 60, screenRadius: 8, visible: true };
+const a = {
+  index: 0, screenX: 20, screenY: 60, screenRadius: 8, visible: true,
+  featured: true, tint: "#cb6844",
+};
 const b = { index: 1, screenX: 40, screenY: 70, screenRadius: 10, visible: true };
 const layout = { nodes: [a, b], links: [[a, b]], line: "#ccc", overview: true };
 const particles = [
@@ -32,10 +35,14 @@ const particles = [
 ];
 const baseline = structuredClone(particles);
 let lines = 0;
+const rings = [];
 const ctx = {
   save() {},
   restore() {},
   beginPath() {},
+  arc(x, y, radius) {
+    rings.push({ x, y, radius, color: this.strokeStyle, width: this.lineWidth });
+  },
   moveTo() {},
   lineTo() {
     lines++;
@@ -51,6 +58,8 @@ now += 410;
 left = 100;
 assert.equal(draw().amount, 0.5);
 assert.deepEqual([a.px, a.py, a.r], [35, 57, 4]);
+assert.equal(rings.length, 2);
+assert.deepEqual(rings.at(-1), { x: a.px, y: a.py, radius: a.r + 1.25, color: a.tint, width: 0.5 });
 assert.equal(lines, 2);
 now += 410;
 assert.equal(draw(), undefined);

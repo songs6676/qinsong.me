@@ -1,6 +1,15 @@
 /* Quartz Community Graph v1.0.3, MIT. Source: https://github.com/quartz-community/graph/blob/v1.0.3/src/components/scripts/graph.inline.ts
    Quartz D3 force, drag and zoom behaviours, adapted for local notes.
    Canvas 2D shares geometry with the homepage hand-off and paints on demand. */
+// Keep the same fine outline on the graph and on the homepage transition canvas.
+export function drawFeaturedRing(ctx, x, y, radius, tint, unit = 1) {
+  ctx.strokeStyle = tint;
+  ctx.lineWidth = unit;
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 2.5 * unit, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
 export function renderGraph(graph, { slug, navigate, signal, layout, preview }) {
   const { d3 } = window;
   const { overview } = layout;
@@ -128,6 +137,7 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
       ctx.beginPath();
       ctx.arc(p.screenX,p.screenY,p.screenRadius,0,Math.PI*2);
       ctx.fill();
+      if (p.featured) drawFeaturedRing(ctx, p.screenX, p.screenY, p.screenRadius, p.tint);
     }
     labels();
     ctx.globalAlpha = 1;

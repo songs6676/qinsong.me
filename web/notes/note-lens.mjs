@@ -1,3 +1,5 @@
+import { drawFeaturedRing } from "../vendor/quartz-graph/render.mjs";
+
 // Only the transition uses the swarm canvas. Quartz takes over the same
 // positions for interaction. The home simulation rests during reading.
 let flight;
@@ -74,6 +76,11 @@ export function prepareFlight(ctx, canvas, particles, mix, units, still) {
     ctx.lineTo(b.px, b.py);
   }
   ctx.stroke();
+  for (const n of layout.nodes) {
+    if (n.featured && n.visible && particles[n.index]) {
+      drawFeaturedRing(ctx, n.px, n.py, n.r, n.tint, units);
+    }
+  }
   ctx.restore();
   const active = layout.overview ? null : layout.nodes[0];
   const y = active && box.top + (active.screenY ?? box.height / 2);

@@ -16,6 +16,7 @@ export function createReader(view, workbench, collection, currentRoute) {
   const orderedNotes = Object.entries(workbench).sort((a, b) =>
     a[1].title.localeCompare(b[1].title, "zh-CN")
   );
+  const featuredNotes = orderedNotes.filter(([, note]) => note.featured === true);
   const recentNotes = [...orderedNotes]
     .sort((a, b) => b[1].modified.localeCompare(a[1].modified))
     .slice(0, 4);
@@ -63,6 +64,25 @@ export function createReader(view, workbench, collection, currentRoute) {
     backlinkTitle.hidden = !backlinks.childElementCount;
   }
 
+  function indexList(entries, kind) {
+    const list = document.createElement("ul");
+    list.className = `index-notes ${kind}-notes`;
+    for (const [id, note] of entries) {
+      const li = document.createElement("li");
+      li.append(noteLink(id));
+      if (kind === "recent") {
+        const time = document.createElement("time");
+        time.dateTime = note.modified;
+        localize(time, (el) => {
+          el.textContent = dateText(note.modified);
+        });
+        li.append(time);
+      }
+      list.append(li);
+    }
+    return list;
+  }
+
   // Move the same graph below the overview heading or into the sidebar when reading a note.
   function renderIndex() {
     view.classList.add("is-index");
@@ -79,21 +99,13 @@ export function createReader(view, workbench, collection, currentRoute) {
     );
     article.replaceChildren(header, body);
     header.append(heading, stats);
-    const title = document.createElement("h2");
-    bilingual(title, "最近更新", "Recently updated");
-    const list = document.createElement("ul");
-    list.className = "recent-notes";
-    for (const [other, item] of recentNotes) {
-      const li = document.createElement("li"),
-        time = document.createElement("time");
-      time.dateTime = item.modified;
-      localize(time, (el) => {
-        el.textContent = dateText(item.modified);
-      });
-      li.append(noteLink(other), time);
-      list.append(li);
+    body.append(graphHost);
+    if (featuredNotes.length) {
+      const title = bilingual(document.createElement("h2"), "精选笔记", "Selected Notes");
+      body.append(title, indexList(featuredNotes, "featured"));
     }
-    body.append(graphHost, title, list);
+    const recent = bilingual(document.createElement("h2"), "最近更新", "Recently updated");
+    body.append(recent, indexList(recentNotes, "recent"));
   }
 
   function renderArticle(id, request) {

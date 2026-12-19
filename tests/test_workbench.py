@@ -111,11 +111,17 @@ class WorkbenchTest(unittest.TestCase):
                              ["#world/methods%2Fread/intro","https://example.org/","#world/methods%2Fread"])
             self.assertEqual([b["text"] for _,b in publish_notes.extract_blocks(body)],["Mine"])
 
-    def test_metadata(self):
-        flag = publish_notes.featured_flag
-        self.assertIs(flag(b"---\r\nfeatured: true\r\n---\r\n"),True)
-        self.assertIs(flag(b"---\nfeatured: false # no\n---\n"),False)
-        self.assertIsNone(flag(b"---\ntitle: Example\n---\nfeatured: true"))
+    def test_featured_requires_opt_in_and_a_unique_checkbox(self):
+        entry = note_selection.website_entry
+        for setting in ("", "website: false", "website_reference: true"):
+            self.assertIsNone(entry(f"---\n{setting}\nfeatured: true\n---\nBody".encode()))
+        for reference in ("true", "false"):
+            data = f"---\r\nwebsite: true\r\nwebsite_reference: {reference}\r\nfeatured: true\r\n---\r\nBody"
+            self.assertEqual(entry(data.encode()), (b"Body", reference == "true", True))
+        for setting in ("", "featured: false # no", 'featured: "true"', "featured: yes",
+                        "other:\n  featured: true", "featured: true\nfeatured: false"):
+            data = f"---\nwebsite: true\n{setting}\n---\nfeatured: true".encode()
+            self.assertFalse(entry(data).featured)
 
     def test_website_checkbox(self):
         body = note_selection.website_body
@@ -135,8 +141,8 @@ class WorkbenchTest(unittest.TestCase):
         for text, expected in (("true", True), ("false", False), ('"true"', None),
                                ("yes", None), ("true\nwebsite_reference: false", None)):
             data = f"---\nwebsite: true\nwebsite_reference: {text}\n---\nBody".encode()
-            self.assertEqual(entry(data), (b"Body", expected))
-        self.assertEqual(entry(b"---\nwebsite: true\nother:\n  website_reference: true\n---\nBody"), (b"Body", None))
+            self.assertEqual(entry(data), (b"Body", expected, False))
+        self.assertIsNone(entry(b"---\nwebsite: true\nother:\n  website_reference: true\n---\nBody").reference)
         self.assertEqual(category("Thoughts/Note.md", True), "References")
         self.assertEqual(category("References/Note.md", False), "Thoughts")
         self.assertEqual(category("References/Note.md", None), "References")
