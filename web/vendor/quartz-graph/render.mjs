@@ -22,11 +22,11 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
   canvas.style.height = height+"px";
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
-  graph.replaceChildren(canvas);
-
-  const styles = getComputedStyle(graph);
-  const ink = styles.getPropertyValue("--dark").trim();
-  const surface = styles.getPropertyValue("--light").trim();
+  // Let the browser typeset titles independently of the canvas backing resolution.
+  const captions = document.createElement("div");
+  captions.className = "graph-captions";
+  captions.setAttribute("aria-hidden", "true");
+  graph.replaceChildren(canvas, captions);
   const nodes = layout.nodes.map(point => ({
     point, id:point.id,
     x:(point.x ?? Math.random()*width)-width/2,
@@ -67,47 +67,54 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     }
   }
 
-  // Measure titles only as they become visible. Keep their font size constant
-  // under zoom, with space reserved for controls, nodes and earlier captions.
-  const labelOrder = [...layout.nodes].sort((a,b)=>b.radius-a.radius);
+  const labelOrder = [...layout.nodes].sort((a,b)=>b.radius-a.radius).map(point => ({
+    point, label: document.createElement("span"), width: 0
+  }));
+  // Batch measurements on first use and language changes, never on each drag tick.
+  function measureLabels() {
+    if (!captions.childElementCount) captions.append(...labelOrder.map(item => item.label));
+    for (const item of labelOrder) {
+      if (item.label.textContent === item.point.title) continue;
+      item.label.textContent = item.point.title;
+      item.label.hidden = false;
+      item.width = 0;
+    }
+    for (const item of labelOrder) item.width ||= item.label.offsetWidth;
+  }
+
   function labels() {
     const k = currentTransform.k;
-    if (!hoveredNodeId && k <= 1.55) return;
+    captions.hidden = !hoveredNodeId && k <= 1.55;
+    if (captions.hidden) return;
+    captions.style.opacity = hoveredNodeId ? 1 : Math.min(1, k - 1.55);
+    measureLabels();
     const occupied = [{left:width-64,right:width,top:0,bottom:34}];
     if (!hoveredNodeId) {
-      for (const p of labelOrder) {
+      for (const p of layout.nodes) {
         const r=p.screenRadius+3, x=p.screenX, y=p.screenY;
         occupied.push({left:x-r,right:x+r,top:y-r,bottom:y+r});
       }
     }
-    ctx.font = "13px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = surface;
-    ctx.fillStyle = ink;
-    for (const p of labelOrder) {
+    for (const {point:p, label, width:w} of labelOrder) {
       const focus = p.id === hoveredNodeId;
-      if (!p.visible || (!focus && (hoveredNodeId || p.alpha < .5))) continue;
-      if (!p.caption) {
-        p.caption = p.title;
-        while (p.caption.length > 2 && ctx.measureText(p.caption).width > width-12)
-          p.caption = p.caption.slice(0,-2)+"…";
-        p.half = ctx.measureText(p.caption).width/2+4;
+      if (!p.visible || (!focus && (hoveredNodeId || p.alpha < .5))) {
+        label.hidden = true;
+        continue;
       }
-      const cx = Math.max(p.half,Math.min(width-p.half,p.screenX));
-      const left = cx-p.half, right = cx+p.half, dy=p.screenRadius+14;
+      const left = Math.max(2,Math.min(width-w-2, Math.round(p.screenX-w/2)));
+      const right = left+w, dy=p.screenRadius+15;
+      let placed = false;
       for (const cy of [p.screenY-dy,p.screenY+dy]) {
-        const top = cy-10, bottom = cy+10;
+        const top = Math.round(cy-10), bottom = top+20;
         if (top<0 || bottom>height) continue;
         if (!focus && occupied.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top)) continue;
-        ctx.globalAlpha = focus ? 1 : Math.min(.92,k-1.55);
-        ctx.strokeText(p.caption,cx,cy);
-        ctx.fillText(p.caption,cx,cy);
+        label.style.left = left+"px";
+        label.style.top = top+"px";
+        placed = true;
         occupied.push({left,right,top,bottom});
         break;
       }
+      label.hidden = !placed;
     }
   }
 

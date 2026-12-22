@@ -1,5 +1,7 @@
+export const SELECTED = "Selected Notes";
 const labels = new Map(
   Object.entries({
+    [SELECTED]: "精选笔记",
     Thoughts: "思考",
     "Thought Experiments": "思想实验",
     Methods: "方法",
@@ -20,17 +22,17 @@ export function noteTree(entries, query, activeId) {
   const root = folder("");
   for (const [id, note] of entries) {
     const category = note.category === "." ? "" : note.category;
-    if (
-      term &&
-      ![note.title, note.titleEn, category, category.split("/").map(folderName).join("/")]
-        .join(" ")
-        .toLowerCase()
-        .includes(term)
-    )
-      continue;
+    const featured = note.featured === true;
+    // The shortcut changes only the explorer path. Keep the original category searchable.
+    if (term) {
+      const fields = [note.title, note.titleEn, category, category.split("/").map(folderName).join("/")];
+      if (featured) fields.push(SELECTED, folderName(SELECTED));
+      if (!fields.join(" ").toLowerCase().includes(term)) continue;
+    }
     let parent = root;
     root.count++;
-    for (const part of category.split("/").filter(Boolean)) {
+    const path = featured ? [SELECTED] : category.split("/").filter(Boolean);
+    for (const part of path) {
       if (!parent.folders.has(part)) {
         parent.folders.set(part, folder(parent.path ? parent.path + "/" + part : part));
       }

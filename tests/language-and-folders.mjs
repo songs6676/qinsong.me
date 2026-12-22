@@ -38,6 +38,26 @@ for (const query of ["思想实验", "思考/思想实验", "thought experiments
   assert.equal(noteTree(bilingualPaths, query).count, 1);
 }
 
+const selected = [
+  ["a", { category: "Thoughts/Thought Experiments", title: "红绿色盲", featured: true }],
+  ["b", { category: "References", title: "感质倒置", featured: true }],
+  ["c", { category: "Thoughts", title: "其他", featured: false }],
+];
+const overview = noteTree(selected, "", "b");
+const picks = overview.folders.get("Selected Notes");
+assert.equal(folderName(picks.path), "精选笔记");
+assert.deepEqual(picks.notes, ["a", "b"]);
+assert.equal(picks.current, true);
+assert.equal(overview.folders.get("Thoughts").count, 1);
+assert.deepEqual(flatten(overview).sort(), ["a", "b", "c"]);
+assert.equal(noteTree(selected, "精选笔记").count, 2);
+assert.equal(noteTree(selected, "selected notes").count, 2);
+assert.equal(noteTree(selected, "思想实验").count, 1);
+assert.equal(noteTree(selected, "References").count, 1);
+assert(!noteTree(selected, "其他").folders.has(picks.path));
+assert(!tree.folders.has(picks.path));
+assert.equal(selected[0][1].category, "Thoughts/Thought Experiments");
+
 const exported = noteTree(Object.entries(notes), "");
 function flatten(node) {
   const files = [...node.notes];

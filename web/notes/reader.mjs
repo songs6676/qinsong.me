@@ -16,7 +16,6 @@ export function createReader(view, workbench, collection, currentRoute) {
   const orderedNotes = Object.entries(workbench).sort((a, b) =>
     a[1].title.localeCompare(b[1].title, "zh-CN")
   );
-  const featuredNotes = orderedNotes.filter(([, note]) => note.featured === true);
   const recentNotes = [...orderedNotes]
     .sort((a, b) => b[1].modified.localeCompare(a[1].modified))
     .slice(0, 4);
@@ -64,20 +63,17 @@ export function createReader(view, workbench, collection, currentRoute) {
     backlinkTitle.hidden = !backlinks.childElementCount;
   }
 
-  function indexList(entries, kind) {
+  function recentList() {
     const list = document.createElement("ul");
-    list.className = `index-notes ${kind}-notes`;
-    for (const [id, note] of entries) {
+    list.className = "recent-notes";
+    for (const [id, note] of recentNotes) {
       const li = document.createElement("li");
-      li.append(noteLink(id));
-      if (kind === "recent") {
-        const time = document.createElement("time");
-        time.dateTime = note.modified;
-        localize(time, (el) => {
-          el.textContent = dateText(note.modified);
-        });
-        li.append(time);
-      }
+      const time = document.createElement("time");
+      time.dateTime = note.modified;
+      localize(time, (el) => {
+        el.textContent = dateText(note.modified);
+      });
+      li.append(noteLink(id), time);
       list.append(li);
     }
     return list;
@@ -99,13 +95,8 @@ export function createReader(view, workbench, collection, currentRoute) {
     );
     article.replaceChildren(header, body);
     header.append(heading, stats);
-    body.append(graphHost);
-    if (featuredNotes.length) {
-      const title = bilingual(document.createElement("h2"), "精选笔记", "Selected Notes");
-      body.append(title, indexList(featuredNotes, "featured"));
-    }
     const recent = bilingual(document.createElement("h2"), "最近更新", "Recently updated");
-    body.append(recent, indexList(recentNotes, "recent"));
+    body.append(graphHost, recent, recentList());
   }
 
   function renderArticle(id, request) {

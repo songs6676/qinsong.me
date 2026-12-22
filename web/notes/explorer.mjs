@@ -1,5 +1,7 @@
 import { bilingual } from "../language.mjs";
-import { noteTree, folderName } from "./note-tree.mjs";
+import { noteTree, folderName, SELECTED } from "./note-tree.mjs";
+
+const folderOrder = (name) => (name === SELECTED ? -1 : name === "References" ? 1 : 0);
 
 // Keep folder and search state in the explorer so readers keep their place when switching notes.
 export function createExplorer(orderedNotes, noteLink, preview) {
@@ -20,7 +22,7 @@ export function createExplorer(orderedNotes, noteLink, preview) {
 
   // Searching opens matching paths temporarily. Keep the reader's own expansions intact.
   let filtering = false;
-  let expanded = new Set();
+  let expanded = new Set([SELECTED]);
   let treeScroll = 0;
   function drawExplorer() {
     if (!filtering && explorer.childElementCount) {
@@ -31,8 +33,7 @@ export function createExplorer(orderedNotes, noteLink, preview) {
     const tree = noteTree(orderedNotes, search.value, currentId);
     function appendChildren(container, parent) {
       const folders = [...parent.folders].sort(
-        ([a], [b]) =>
-          Number(a === "References") - Number(b === "References") || a.localeCompare(b, "zh-CN")
+        ([a], [b]) => folderOrder(a) - folderOrder(b) || a.localeCompare(b, "zh-CN")
       );
       for (const [name, folder] of folders) {
         const details = document.createElement("details");

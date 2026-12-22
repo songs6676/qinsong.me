@@ -116,7 +116,6 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
     if (!slot.layout) return;
     for (const node of slot.layout.nodes) {
       node.title = noteTitle(siteNotes[node.id]);
-      node.caption = null;
     }
     slot.graphCleanup?.redraw();
   }

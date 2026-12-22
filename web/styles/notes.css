@@ -276,7 +276,7 @@
   }
 }
 
-/* Overview, graph and note lists. */
+/* Overview, graph and recent notes. */
 .garden.preparing[hidden] {
   display: grid !important;
   visibility: hidden;
@@ -364,19 +364,19 @@
 .graph-legend:has([aria-pressed="true"]) button[aria-pressed="false"] {
   opacity: 0.55;
 }
-.note-body ul.index-notes {
+.note-body ul.recent-notes {
   padding: 0;
   margin: 0;
   list-style: none;
 }
-.index-notes li {
+.recent-notes li {
   padding: 0.4rem 0;
 }
 .recent-notes time {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.index-notes a:hover,
+.recent-notes a:hover,
 .note-crumb a:hover {
   text-decoration: underline;
   text-underline-offset: 0.25em;
