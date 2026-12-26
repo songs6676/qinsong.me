@@ -71,7 +71,7 @@ export function measureObstacles(topics, library, cards, wholeColumn) {
     areas.push(library.querySelector("#view-all").getBoundingClientRect());
   }
   const labels = [];
-  for (const el of document.querySelectorAll(".wordmark, .primary a, #language-toggle")) {
+  for (const el of document.querySelectorAll(".wordmark, .primary a")) {
     range.selectNodeContents(el);
     labels.push(...range.getClientRects());
   }

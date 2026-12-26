@@ -208,12 +208,26 @@ html:has(#work-viewer[open]) {
 }
 #work-viewer {
   padding: 0;
+  transform-origin: top left;
   width: min(47rem, 100vw - 2.5rem);
   max-height: 90svh;
   overscroll-behavior: contain;
 }
 #work-viewer::backdrop {
   background: rgb(6 10 18 / 0.62);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #work-viewer::backdrop {
+    transition: background-color .29s ease;
+  }
+}
+#work-viewer[data-closing]::backdrop {
+  background: transparent;
+}
+@starting-style {
+  #work-viewer[open]::backdrop {
+    background: transparent;
+  }
 }
 .viewer-inner {
   padding: 2rem 2.4rem;
@@ -228,6 +242,7 @@ html:has(#work-viewer[open]) {
 .work-scene .work-art {
   height: min(68svh, 30rem);
   aspect-ratio: auto;
+  isolation: isolate;
 }
 .work-scene img {
   object-position: center;

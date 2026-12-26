@@ -133,7 +133,8 @@ export function bindFieldInput(readField, pageObstacles) {
       e.pointerType === "mouse" && picker.contains(e.target) && !e.target.closest?.("#color-wheel");
     if (onSwitch) {
       mouse.active = false;
-      dot.move(e.clientX + 13, e.clientY + 14, performance.now(), null);
+      // Keep the dot centred on the actual hit point on both sides of the palette.
+      dot.move(e.clientX, e.clientY, performance.now(), null);
       dot.size = 1;
       dot.stretch = dot.velocity = dot.offsetX = dot.offsetY = 0;
       dot.paint(pointer);

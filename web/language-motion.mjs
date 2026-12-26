@@ -1,0 +1,110 @@
+// Keep the links intact and let the browser lay out both translations first.
+// The temporary letters borrow real glyph positions, including spaces and kerning.
+let layer;
+let hidden = [];
+
+export function clearHeadings() {
+  layer?.remove();
+  layer = null;
+  for (const animation of hidden) animation.cancel();
+  hidden = [];
+}
+
+function measure(el) {
+  if (el.closest("[inert]")) return;
+  const text = el.firstChild;
+  if (!text || text.nodeType !== Node.TEXT_NODE || el.childNodes.length !== 1) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const box = range.getBoundingClientRect();
+  const ceiling = el.closest(".top") ? 0 : document.querySelector(".top").offsetHeight;
+  if (!box.width || box.top < ceiling || box.bottom > innerHeight || range.getClientRects().length > 1) return;
+  const style = getComputedStyle(el);
+  if (style.visibility !== "visible") return;
+  const letters = [];
+  let i = 0;
+  for (const char of text.data) {
+    range.setStart(text, i);
+    i += char.length;
+    range.setEnd(text, i);
+    if (char.trim()) letters.push({ char, x: range.getBoundingClientRect().left - box.left });
+  }
+  return {
+    text: text.data, lang: el.lang || document.documentElement.lang, letters,
+    x: box.left, y: box.top + box.height / 2, width: box.width,
+    font: style.font, color: style.color,
+  };
+}
+
+function roll(word, incoming, delay, drift) {
+  const row = document.createElement("span");
+  row.lang = word.lang;
+  Object.assign(row.style, {
+    position: "absolute", font: word.font, color: word.color,
+    left: word.x + "px", top: word.y + "px",
+  });
+  layer.append(row);
+  const stagger = Math.min(33, 165 / Math.max(1, word.letters.length - 1));
+  let last;
+  for (const [index, { char, x }] of word.letters.entries()) {
+    const glyph = document.createElement("span");
+    glyph.textContent = char;
+    glyph.style.left = x + "px";
+    row.append(glyph);
+    const rest = { transform: "translateY(-50%) rotateX(0deg)", opacity: 1, filter: "blur(0)" };
+    const edge = {
+      transform: "translate(" + drift + "px," + (incoming ? "15%" : "-115%") +
+        ") rotateX(" + (incoming ? "-78deg" : "78deg") + ")",
+      opacity: 0, filter: "blur(.095em)",
+    };
+    last = glyph.animate(incoming ? [edge, rest] : [rest, edge], {
+      delay: delay + index * stagger + (incoming ? 65 : 0),
+      duration: incoming ? 305 : 184, fill: "both",
+      easing: incoming ? "cubic-bezier(.16,.78,.22,1)" : "cubic-bezier(.47,0,.76,.53)",
+    });
+  }
+  return last;
+}
+
+function turnGlobe(lang) {
+  const globe = document.querySelector("#language-toggle svg");
+  const direction = lang === "en" ? -1 : 1;
+  const spin = globe.querySelector("ellipse").animate({
+    transform: ["scaleX(1)", "scaleX(.08)", "scaleX(1)"],
+  }, { duration: 360, easing: "ease-in-out" });
+  const dot = globe.querySelector(".globe-dot").animate({
+    transform: ["translateX(" + -7 * direction + "px)", "translateX(" + 7 * direction + "px)"],
+    opacity: [0, 1, 1, 0],
+  }, { duration: 410, easing: "ease-in-out" });
+  return [spin, dot];
+}
+
+export function turnHeadings(sync) {
+  const mobile = matchMedia("(max-width:690px)").matches;
+  const selectors = [".primary [data-page=world]", ".primary [data-page=about]"];
+  if (!mobile) selectors.push("#name", "#favourites-title a", "#collection-title", ".world-heading h1");
+  const titles = selectors.map((s) => document.querySelector(s)).filter(Boolean);
+  const before = titles.map(measure);
+  sync();
+  const lang = document.documentElement.lang;
+  const after = titles.map(measure);
+  layer = document.createElement("div");
+  layer.className = "language-roll";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.append(layer);
+  let delay = 0;
+  const ends = turnGlobe(lang);
+  hidden.push(...ends);
+  for (const [i, el] of titles.entries()) {
+    const old = before[i], next = after[i];
+    if (!old || !next || old.text === next.text || Math.abs(old.y - next.y) > 8) continue;
+    const shift = Math.max(-12, Math.min(12, (next.x - old.x) * .6));
+    hidden.push(el.animate({ opacity: [0, 0] }, { duration: 850, fill: "both" }));
+    ends.push(roll(old, false, delay, shift), roll(next, true, delay, -shift));
+    delay += 53;
+  }
+  const active = layer;
+  Promise.allSettled(ends.map((a) => a?.finished)).then(() => {
+    if (layer === active) clearHeadings();
+  });
+}

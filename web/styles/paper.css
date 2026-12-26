@@ -24,11 +24,11 @@
 :root[data-theme="paper"] :is(a, button, input, summary):focus-visible {
   outline-color: var(--paper-accent);
 }
-:root[data-theme="paper"] :is(.primary, .social) a {
+:root[data-theme="paper"] :is(.primary, .social) :where(a, #language-toggle) {
   color: #60636c;
 }
 :root[data-theme="paper"] a:hover,
-:root[data-theme="paper"] :is(.primary, .social) a:is(:hover, :focus-visible),
+:root[data-theme="paper"] :is(.primary, .social) :where(a, #language-toggle):is(:hover, :focus-visible),
 :root[data-theme="paper"] .primary a[aria-current] {
   color: var(--paper-deep);
 }

@@ -53,6 +53,7 @@ qs(".wordmark").addEventListener("click", (event) => {
 // Cancel the previous transition before handling a link click, Back or Forward.
 function applyRoute(first = false) {
   if (location.hash === "#main") return;
+  const card = reader?.preview.expansion;
   cancelTransition();
   const next = readRoute(workbench, !!topics),
     old = active,
@@ -84,6 +85,9 @@ function applyRoute(first = false) {
     if (!first && old.page === "collection" && next.page === "about" && shelfTop != null)
       next.restore = shelfTop;
     switchCollection(next, animate);
+  } else if (!changed && next.page === "world" && card?.hash === location.hash) {
+    showView(next, { request: Promise.resolve(card.data) });
+    if (animate) expandPreview(card);
   } else if (animate && !changed && next.page === "world") {
     changeNote(next);
   } else if (animate && changed) {
@@ -102,7 +106,7 @@ function cancelTransition() {
   pendingNote = null;
   reader?.preview.close();
   for (const animation of views.world.getAnimations({ subtree: true })) {
-    if (animation.id === "topic-arrival") animation.cancel();
+    if (animation.id === "topic-arrival" || animation.id === "preview-arrival") animation.cancel();
   }
   if (departure) {
     departure.cancel();
@@ -208,6 +212,36 @@ function arriveFromTopic(origin) {
       { opacity: [0, 1] },
       { id: "topic-arrival", delay: 200, duration: 250, easing: "ease-out", fill: "backwards" }
     );
+  }
+}
+
+// Start at the preview's actual edges. Size the heading independently so it
+// stays attached to the same line even when the article column is narrow.
+function expandPreview(card) {
+  const heading = qs("h1", noteArticle);
+  const box = noteArticle.getBoundingClientRect();
+  const title = heading.getBoundingClientRect();
+  const scale = card.bounds.width / box.width;
+  const x = card.bounds.left - box.left, y = card.bounds.top - box.top;
+  const dx = (card.title.left - card.bounds.left) / scale - (title.left - box.left);
+  const dy = (card.title.top - card.bounds.top) / scale - (title.top - box.top);
+  const ratio = card.size / parseFloat(getComputedStyle(heading).fontSize) / scale;
+  const timing = { id: "preview-arrival", duration: 410, easing: "cubic-bezier(.21,.74,.2,1)" };
+  noteArticle.animate([
+    {
+      transform: `translate(${x}px,${y}px) scale(${scale})`,
+      clipPath: `inset(0 0 calc(100% - ${card.bounds.height / scale}px) round 9px)`,
+      backgroundColor: "var(--surface)", zIndex: 3, boxShadow: "inset 0 0 0 1px var(--line)",
+    },
+    {
+      transform: "none", clipPath: "inset(0 0 0 round 0px)",
+      backgroundColor: "var(--surface)", zIndex: 3, boxShadow: "inset 0 0 0 1px transparent",
+    },
+  ], timing);
+  heading.animate({ transform: [`translate(${dx}px,${dy}px) scale(${ratio})`, "none"] }, timing);
+  qs(".note-body", noteArticle).animate({ opacity: [.36, 1] }, timing);
+  for (const el of all(".note-crumb, .garden-context", views.world)) {
+    el.animate({ opacity: [0, 1] }, { ...timing, delay: 90, duration: 280, fill: "backwards" });
   }
 }
 

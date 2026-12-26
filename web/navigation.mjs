@@ -1,8 +1,13 @@
+import { clearHeadings } from "./language-motion.mjs";
+
 const toggle = document.getElementById("menu-toggle");
 const menu = document.getElementById("site-menu");
+const language = document.getElementById("language-toggle");
+const links = document.getElementById("social-links");
 const mobile = matchMedia("(max-width:690px)");
 
 function setOpen(open) {
+  if (!open) clearHeadings();
   toggle.setAttribute("aria-expanded", String(open));
   menu.inert = mobile.matches && !open;
   if (open) menu.scrollTop = 0;
@@ -13,17 +18,21 @@ function close() {
 }
 
 function outside(event) {
+  if (language.contains(event.target)) return;
   if (!toggle.contains(event.target) && !menu.contains(event.target)) close();
 }
 
 function syncWidth() {
+  // Keep the same language button usable even when the mobile menu is inert.
+  if (mobile.matches) toggle.before(language);
+  else links.prepend(language);
   toggle.hidden = !mobile.matches;
   setOpen(false);
 }
 
 toggle.addEventListener("click", () => setOpen(menu.inert));
 menu.addEventListener("click", (event) => {
-  if (event.target.closest(".primary a, #language-toggle")) close();
+  if (event.target.closest(".primary a")) close();
 });
 document.addEventListener("pointerdown", outside);
 document.addEventListener("focusin", outside);
@@ -33,8 +42,21 @@ document.addEventListener("keydown", (event) => {
     toggle.focus({ preventScroll: true });
   }
 });
-window.addEventListener("scroll", close, { passive: true });
-window.addEventListener("site-view-change", close);
+// Reflowing the translation can scroll the page to preserve the active cover
+// or paragraph. Only a subsequent scroll should dismiss the menu.
+let translatedY;
+window.addEventListener("site-language-change", () => { translatedY = scrollY; });
+window.addEventListener("scroll", () => {
+  if (translatedY === scrollY) return;
+  translatedY = undefined;
+  clearHeadings();
+  close();
+}, { passive: true });
+window.addEventListener("resize", clearHeadings);
+window.addEventListener("site-view-change", () => {
+  clearHeadings();
+  close();
+});
 mobile.addEventListener("change", syncWidth);
 syncWidth();
 
@@ -44,6 +66,9 @@ export const noteHref = (id) => "#world/" + encodeURIComponent(id);
 // Keep bookmarks working only while the renamed note is still published.
 const renamed = new Map([
   ["references/quantifiable_pleasure", "thoughts/quantifiable-pleasure"],
+  ["thoughts/thought-experiments/超级红绿色盲", "thoughts/thought-experiments/红绿色盲"],
+  ["thoughts/thought-experiments/去掉外部约束", "thoughts/thought-experiments/去掉约束"],
+  ["thoughts/关于理解", "thoughts/关于理解的偏差"],
   ["thoughts/涌现", "thoughts/自然选择、演化与涌现"],
 ]);
 
@@ -69,7 +94,11 @@ export function readRoute(notes, hasTopics) {
 
   const replacement = renamed.get(id);
   if (replacement && Object.hasOwn(notes, replacement)) {
-    history.replaceState(history.state, "", noteHref(replacement) + (rawAnchor ? "/" + rawAnchor : ""));
+    history.replaceState(
+      history.state,
+      "",
+      noteHref(replacement) + (rawAnchor ? "/" + rawAnchor : "")
+    );
     return { page, id: replacement, anchor };
   }
   history.replaceState(history.state, "", noteHref("index"));

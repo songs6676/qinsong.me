@@ -16,6 +16,7 @@ export function createNotePreview(scope, panel, notes) {
   let point = null;
   let anchor = null;
   let request;
+  let loaded, expansion;
   let showTimer;
   let hideTimer;
   let nextTarget;
@@ -23,8 +24,8 @@ export function createNotePreview(scope, panel, notes) {
   let above = false;
 
   function updatePin() {
-    pin.title = pinned ? t("取消固定", "Unpin preview") : t("固定预览", "Pin preview");
-    pin.setAttribute("aria-label", pin.title);
+    const label = pinned ? t("取消固定", "Unpin preview") : t("固定预览", "Pin preview");
+    pin.setAttribute("aria-label", label);
   }
   localize(pin, updatePin);
   function setPinned(value) {
@@ -36,6 +37,7 @@ export function createNotePreview(scope, panel, notes) {
   }
 
   function close() {
+    loaded = expansion = null;
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
     nextTarget = null;
@@ -92,7 +94,7 @@ export function createNotePreview(scope, panel, notes) {
   async function show(link, note) {
     request = new AbortController();
     const { signal } = request;
-    title.href = point ? "#world/" + encodeURIComponent(point.id) : link.href;
+    title.href = point ? "#world/" + encodeURIComponent(point.id) : link.hash;
     localize(meta, (el) => {
       const category = note.category
         .split("/")
@@ -110,6 +112,7 @@ export function createNotePreview(scope, panel, notes) {
     try {
       const data = await loadWorkbenchNote(note, signal);
       if (signal.aborted) return;
+      loaded = data;
       renderNotePreview(content, data);
     } catch {
       if (!signal.aborted) content.textContent = t("暂时无法加载这篇笔记", "Couldn’t load this note.");
@@ -183,10 +186,18 @@ export function createNotePreview(scope, panel, notes) {
   });
   panel.querySelector(".preview-close").addEventListener("click", close);
   panel.addEventListener("click", (e) => {
-    if (e.target.closest('a[href^="#world/"]')) {
-      panel.closest("dialog")?.close();
-      setTimeout(close, 0);
+    const link = e.target.closest('a[href^="#world/"]');
+    if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (link === title && loaded && location.hash !== title.hash) {
+      // The router consumes the same data and the on-screen card before closing it.
+      expansion = {
+        hash: title.hash, data: loaded, bounds: panel.getBoundingClientRect(),
+        title: title.getBoundingClientRect(), size: parseFloat(getComputedStyle(title).fontSize),
+      };
+      return;
     }
+    panel.closest("dialog")?.close();
+    setTimeout(close, 0);
   });
   document.addEventListener("pointerdown", (e) => {
     if (anchor && !panel.contains(e.target) && !anchor.contains(e.target)) dismiss();
@@ -285,5 +296,5 @@ export function createNotePreview(scope, panel, notes) {
     close();
     if (panel.parentElement !== parent) parent.append(panel);
   }
-  return { close, dismiss, overNode, leaveNode, mount };
+  return { close, dismiss, overNode, leaveNode, mount, get expansion() { return expansion; } };
 }

@@ -48,7 +48,9 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
       .force("collide",d3.forceCollide(n=>n.point.radius+1).iterations(3));
   }
 
-  let hoveredNodeId = null, category = "";
+  let hoveredNodeId = null, directoryId = null, category = "";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let lastPaint = 0;
   let dragStartTime = 0, dragged = false, dragging = false;
   let currentTransform = d3.zoomIdentity;
   let paintFrame = 0;
@@ -82,22 +84,22 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     for (const item of labelOrder) item.width ||= item.label.offsetWidth;
   }
 
-  function labels() {
+  function labels(focusId) {
     const k = currentTransform.k;
-    captions.hidden = !hoveredNodeId && k <= 1.55;
+    captions.hidden = !focusId && k <= 1.55;
     if (captions.hidden) return;
-    captions.style.opacity = hoveredNodeId ? 1 : Math.min(1, k - 1.55);
+    captions.style.opacity = focusId ? 1 : Math.min(1, k - 1.55);
     measureLabels();
     const occupied = [{left:width-64,right:width,top:0,bottom:34}];
-    if (!hoveredNodeId) {
+    if (!focusId) {
       for (const p of layout.nodes) {
         const r=p.screenRadius+3, x=p.screenX, y=p.screenY;
         occupied.push({left:x-r,right:x+r,top:y-r,bottom:y+r});
       }
     }
     for (const {point:p, label, width:w} of labelOrder) {
-      const focus = p.id === hoveredNodeId;
-      if (!p.visible || (!focus && (hoveredNodeId || p.alpha < .5))) {
+      const focus = p.id === focusId;
+      if (!p.visible || (!focus && (focusId || p.alpha < .5))) {
         label.hidden = true;
         continue;
       }
@@ -124,21 +126,31 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     capture();
     ctx.setTransform(canvas.width/width, 0, 0, canvas.height/height, 0, 0);
     ctx.clearRect(0,0,width,height);
-    const adjacent = new Set([hoveredNodeId]);
+    const focusId = hoveredNodeId ?? directoryId;
+    const adjacent = new Set([focusId]);
+    const now = performance.now();
+    const step = reduced.matches ? 1 : Math.min(32, now - lastPaint) / 220;
+    lastPaint = now;
     ctx.lineWidth = currentTransform.k;
     for (const [a,b] of layout.links) {
-      const active = a.id === hoveredNodeId || b.id === hoveredNodeId;
+      const active = a.id === focusId || b.id === focusId;
       if (active) { adjacent.add(a.id); adjacent.add(b.id); }
       const dim = category && a.group.name !== category && b.group.name !== category;
-      ctx.globalAlpha = hoveredNodeId ? (active ? 1 : .2) : dim ? .12 : 1;
+      ctx.globalAlpha = focusId ? (active ? 1 : .2) : dim ? .12 : 1;
       ctx.strokeStyle = active ? a.tint : layout.line;
       ctx.beginPath();
       ctx.moveTo(a.screenX,a.screenY);
       ctx.lineTo(b.screenX,b.screenY);
       ctx.stroke();
     }
+    const dim = hoveredNodeId ? .2 : .53;
     for (const p of layout.nodes) {
-      p.alpha = hoveredNodeId ? (adjacent.has(p.id) ? 1 : .2) : category && category !== p.group.name ? .13 : 1;
+      const filtered = category && category !== p.group.name;
+      const target = focusId ? (adjacent.has(p.id) ? 1 : dim) : filtered ? .13 : 1;
+      const previous = p.alpha ?? 1;
+      const delta = target - previous;
+      p.alpha = Math.abs(delta) <= step ? target : previous + Math.sign(delta) * step;
+      if (p.alpha !== target) schedulePaint();
       ctx.globalAlpha = p.alpha;
       ctx.fillStyle = p.tint;
       ctx.beginPath();
@@ -146,7 +158,7 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
       ctx.fill();
       if (p.featured) drawFeaturedRing(ctx, p.screenX, p.screenY, p.screenRadius, p.tint);
     }
-    labels();
+    labels(focusId);
     ctx.globalAlpha = 1;
   }
 
@@ -257,11 +269,17 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
 
   canvas.addEventListener("contextrestored", schedulePaint, {signal});
   simulation.on("tick",schedulePaint);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) simulation.stop().tick(120);
+  if (reduced.matches) simulation.stop().tick(120);
   paint();
   return {
     width, height, capture,
     redraw: schedulePaint,
+    focusNote(id) {
+      const next = byId.has(id) ? id : null;
+      if (directoryId === next) return;
+      directoryId = next;
+      schedulePaint();
+    },
     highlight(name) {
       if (category === name) return;
       category = name;

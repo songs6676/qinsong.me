@@ -17,7 +17,7 @@ function hide() {
   pinned = false;
   clearTimeout(timer);
   contact.removeAttribute("data-open");
-  status.textContent = "";
+  resetCopy(copy, status);
 }
 
 // Leave mailto navigation to the browser. A click cannot tell us whether
@@ -25,7 +25,7 @@ function hide() {
 link.addEventListener("click", () => {
   show();
   pinned = true;
-  status.textContent = "";
+  resetCopy(copy, status);
 });
 contact.addEventListener("pointerenter", (e) => {
   if (e.pointerType !== "touch") show();
@@ -53,10 +53,22 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("site-view-change", hide);
 window.addEventListener("scroll", hide, { passive: true });
 
-async function copyAddress(text, feedback) {
+function resetCopy(button, feedback) {
+  clearTimeout(button.resetTimer);
+  button.classList.remove("copied");
+  feedback.classList.remove("copy-success");
+  feedback.textContent = "";
+}
+
+async function copyAddress(button, text, feedback) {
+  resetCopy(button, feedback);
   try {
     await navigator.clipboard.writeText(text.textContent);
-    if (text.getClientRects().length) feedback.textContent = t("已复制", "Copied");
+    if (!text.getClientRects().length) return false;
+    button.classList.add("copied");
+    feedback.classList.add("copy-success");
+    feedback.textContent = t("已复制", "Copied");
+    button.resetTimer = setTimeout(() => resetCopy(button, feedback), 1500);
     return true;
   } catch {
     if (text.getClientRects().length) {
@@ -69,7 +81,7 @@ async function copyAddress(text, feedback) {
 
 copy.addEventListener("click", async () => {
   show();
-  if ((await copyAddress(address, status)) && !copy.matches(":focus-visible")) {
+  if ((await copyAddress(copy, address, status)) && !copy.matches(":focus-visible")) {
     clearTimeout(timer);
     timer = setTimeout(hide, 2000);
   }
@@ -85,6 +97,8 @@ function enableChat() {
   const social = panel.querySelector(".chat-x");
   const profile = document.querySelector('.social a[href^="https://x.com/"]');
   const feedback = panel.querySelector('[role="status"]');
+  const chatCopy = panel.querySelector(".chat-copy");
+  chatCopy.prepend(copy.querySelector("svg").cloneNode(true));
   const text = document.createElement("span");
   text.textContent = address.textContent;
   mail.href = link.href;
@@ -147,12 +161,12 @@ function enableChat() {
     anchor?.setAttribute("aria-expanded", "false");
     anchor = null;
     pinned = false;
-    feedback.textContent = "";
+    resetCopy(chatCopy, feedback);
   });
   panel.addEventListener("pointerenter", () => clearTimeout(delay));
   panel.addEventListener("pointerleave", leave);
-  panel.querySelector(".chat-copy").addEventListener("click", async () => {
-    await copyAddress(text, feedback);
+  chatCopy.addEventListener("click", async () => {
+    await copyAddress(chatCopy, text, feedback);
     position();
   });
   document.addEventListener("focusin", (e) => {

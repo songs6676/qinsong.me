@@ -4,6 +4,7 @@ import { t } from "./language.mjs";
 // Keep the explanation, the linked titles and the preview in a single panel.
 // A manual popover stays next to the term in tab order, above the scrolling page.
 export function enableTopics(root, notes, topicWorks) {
+  const viewer = document.getElementById("work-viewer");
   const panel = document.createElement("aside");
   panel.id = "topic-detail";
   panel.className = "topic-detail";
@@ -192,7 +193,7 @@ export function enableTopics(root, notes, topicWorks) {
     clearTimeout(timer);
     if (!pinned)
       timer = setTimeout(() => {
-        if (!active?.matches(":focus-visible") && !panel.matches(":focus-within,:hover")) close();
+        if (!viewer.open && !active?.matches(":focus-visible") && !panel.matches(":focus-within,:hover")) close();
       }, 230);
   }
   for (const button of root.querySelectorAll(":scope > ul > li > button")) {
@@ -234,17 +235,20 @@ export function enableTopics(root, notes, topicWorks) {
   panel.addEventListener("pointerleave", leave);
   panel.querySelector(".topic-close").addEventListener("click", () => close(true));
   document.addEventListener("keydown", (e) => {
-    if (active && e.key === "Escape") {
+    if (active && !viewer.open && e.key === "Escape") {
       e.preventDefault();
       close(true);
     }
   });
-  document.addEventListener("focusin", (e) => {
-    if (active && !active.contains(e.target) && !panel.contains(e.target)) close();
-  });
-  document.addEventListener("pointerdown", (e) => {
-    if (active && !active.contains(e.target) && !panel.contains(e.target)) close();
-  });
+  // The modal borrows a cover from this popover. Preserve its position until
+  // the modal returns it, even when focus moves to the dialog's close button.
+  function outside(e) {
+    if (!active || viewer.open || viewer.contains(e.target)) return;
+    if (!active.contains(e.target) && !panel.contains(e.target)) close();
+  }
+  document.addEventListener("focusin", outside);
+  document.addEventListener("pointerdown", outside);
+  viewer.addEventListener("close", leave);
   document.getElementById("language-toggle").addEventListener("click", () => close());
   window.addEventListener("site-view-change", () => close());
   window.addEventListener("scroll", position, { passive: true });

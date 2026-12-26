@@ -47,7 +47,15 @@
           data-en-label="White with a black cursor"></button>
         <button type="button" class="theme-orb" id="theme-custom" aria-controls="color-wheel"
           aria-expanded="false" aria-label="交换并应用光标颜色"
-          data-en-label="Swap and apply the cursor colour"></button>
+          data-en-label="Swap and apply the cursor colour">
+          <svg class="exchange" viewBox="-22 -22 44 44" aria-hidden="true">
+            <filter id="join-drops" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+              <feGaussianBlur stdDeviation="1.7"/>
+              <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+            </filter>
+            <g filter="url(#join-drops)"><circle r="8"/><circle r="6"/></g>
+          </svg>
+        </button>
         <div id="color-wheel" inert>
           <canvas id="color-ring" width="368" height="368" tabindex="0" role="slider"
             aria-valuemin="0" aria-valuemax="359" aria-label="光标颜色，左右改变色相，上下改变明暗，回车交换"
@@ -73,29 +81,38 @@
       <a data-page="about" href="#about" aria-current="page" data-en="About">关于我</a>
       <a data-page="world" href="#world/index" data-en="The world I see">我眼中的世界</a>
     </nav>
-    <div id="social-links" class="social" aria-label="语言与联系方式"
-      data-en-label="Language and contact links" role="group">
-      <button id="language-toggle" type="button" lang="en" aria-label="Switch to English">EN</button>
+    <div id="social-links" class="social" aria-label="快捷操作与联系方式"
+      data-en-label="Quick actions and contact links" role="group">
+      <button id="language-toggle" type="button" lang="en" aria-label="Switch to English">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9.6"/>
+            <ellipse cx="12" cy="12" rx="4.3" ry="9.6"/>
+            <path d="M2.4 12h19.2"/>
+          </g>
+          <circle class="globe-dot" cx="12" cy="12" r="3.1" fill="var(--globe-color)" opacity="0"/>
+        </svg>
+      </button>
       <a href="https://space.bilibili.com/400000875" target="_blank" rel="noopener noreferrer"
-        aria-label="song 的哔哩哔哩空间" data-en-label="song on Bilibili" title="song 的哔哩哔哩空间">
+        aria-label="song 的哔哩哔哩空间" data-en-label="song on Bilibili">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m8 3 3.5 4m4.5-4-3.5 4"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m7.2 12.2 2.4-1m7.2 1-2.4-1m-4.1 4.2 1.6 1 1.8-1"/></g>
         </svg>
       </a>
       <a href="https://www.youtube.com/@%E6%9D%BE-p3w" target="_blank" rel="noopener noreferrer"
-        aria-label="Song 的 YouTube 频道" data-en-label="Song on YouTube" title="Song 的 YouTube 频道">
+        aria-label="Song 的 YouTube 频道" data-en-label="Song on YouTube">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path fill-rule="evenodd" d="M12 4.25c2.17 0 6.28.1 8.04.55a2.85 2.85 0 0 1 2.06 2.04c.38 1.42.48 3.55.48 5.16s-.1 3.74-.48 5.16a2.85 2.85 0 0 1-2.06 2.04c-1.76.45-5.87.55-8.04.55s-6.28-.1-8.04-.55a2.85 2.85 0 0 1-2.06-2.04C1.52 15.74 1.42 13.61 1.42 12s.1-3.74.48-5.16A2.85 2.85 0 0 1 3.96 4.8C5.72 4.35 9.83 4.25 12 4.25ZM9.85 8.65v6.7L15.65 12Z"/>
         </svg>
       </a>
       <a href="https://github.com/songs6676" target="_blank" rel="noopener noreferrer"
-        aria-label="GitHub" title="GitHub">
+        aria-label="GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 .85a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.54v-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.94.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.24-5.11-5.54 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.08 1.15a10.8 10.8 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.53.23 2.67.11 2.95.71.78 1.15 1.78 1.15 3 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.02.76 2.07v3.07c0 .31.2.65.77.54A11.2 11.2 0 0 0 12 .85Z"/>
         </svg>
       </a>
       <a href="https://x.com/shuaige6676" target="_blank" rel="noopener noreferrer"
-        aria-label="X 上的 @shuaige6676" data-en-label="@shuaige6676 on X" title="X 上的 @shuaige6676">
+        aria-label="X 上的 @shuaige6676" data-en-label="@shuaige6676 on X">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M17.3 2.6h3L13.74 10l7.71 11.4H15.4l-4.74-7L4.5 21.4h-3l7.75-8.8L1.85 2.6h6.2l4.3 6.34 4.95-6.34ZM16.24 19.45h1.66L7.13 4.47H5.35l10.89 14.98Z"/>
         </svg>
@@ -104,7 +121,17 @@
         <a href="mailto:hello@example.com" aria-label="给 song 写邮件" data-en-label="Email song"
           aria-describedby="email-address">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="m3 7 9 6 9-6"/></g>
+            <g class="envelope" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path class="envelope-rim" d="M2.25 7.2a2.15 2.15 0 0 1 2.15-2.15h15.2a2.15 2.15 0 0 1 2.15 2.15"/>
+              <path class="envelope-flap" d="m2.25 7.2 8.45 5.7q1.3.9 2.6 0l8.45-5.7"/>
+              <g class="envelope-opening">
+                <g class="envelope-letter">
+                  <path fill="var(--surface)" d="M5.4 11V2.2A1.5 1.5 0 0 1 6.9.7h10.2a1.5 1.5 0 0 1 1.5 1.5V11"/>
+                  <path d="M9.25 5.4h5.5"/>
+                </g>
+              </g>
+              <path d="M2.25 7.2v10a2.15 2.15 0 0 0 2.15 2.15h15.2a2.15 2.15 0 0 0 2.15-2.15v-10l-8.45 5.7q-1.3.9-2.6 0Z"/>
+            </g>
           </svg>
         </a>
         <div class="email-tools">
@@ -115,6 +142,7 @@
           <button type="button" id="copy-email" aria-label="复制邮箱地址" data-en-label="Copy email address">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
               <rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"/>
+              <path class="copy-check" d="m4 12 5 5 11-11" stroke-linecap="round" pathLength="1"/>
             </svg>
           </button>
         </div>
@@ -126,7 +154,7 @@
 <div id="chat-links" popover role="group" aria-label="联系 song" data-en-label="Contact song">
   <a class="chat-email"></a>
   <button type="button" class="chat-copy" aria-label="复制邮箱地址" data-en-label="Copy email address">
-    <span data-en="Copy">复制</span><span role="status"></span>
+    <span role="status"></span>
   </button>
   <a class="chat-x" target="_blank" rel="noopener noreferrer"></a>
 </div>
@@ -180,10 +208,10 @@
         <div class="quartz-graph-window">
           <div class="quartz-local-graph"></div>
           <button class="quartz-graph-reset" type="button" aria-label="复位图谱"
-            data-en-label="Reset graph" title="复位图谱">
+            data-en-label="Reset graph">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
           </button>
-          <button class="quartz-graph-expand" title="打开全局图谱" type="button" aria-label="打开全局图谱"
+          <button class="quartz-graph-expand" type="button" aria-label="打开全局图谱"
             data-en-label="Open global graph" aria-haspopup="dialog">
             <svg viewBox="0 0 55 55" fill="currentColor" aria-hidden="true">
               <path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829 c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91 v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4 s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665 C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2 S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4 s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2 s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"/>
@@ -219,12 +247,12 @@
 <aside id="note-preview" class="note-preview" aria-labelledby="note-preview-title" tabindex="-1" hidden>
   <header class="preview-head">
     <div><h2 id="note-preview-title"><a></a></h2><small class="preview-meta"></small></div>
-    <button class="preview-pin" type="button" aria-pressed="false" aria-label="固定预览" title="固定预览">
+    <button class="preview-pin" type="button" aria-pressed="false" aria-label="固定预览">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
         <path d="m15 3 6 6-2 1-4 4-1 5-9-9 5-1 4-4zM9.5 14.5 3 21"/>
       </svg>
     </button>
-    <button class="preview-close" type="button" aria-label="关闭预览" data-en-label="Close preview" title="关闭预览">×</button>
+    <button class="preview-close" type="button" aria-label="关闭预览" data-en-label="Close preview">×</button>
   </header>
   <div class="wb-note-content"></div>
 </aside>

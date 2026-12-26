@@ -38,6 +38,23 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
     filter = "";
   let previousSize;
 
+  // The directory can point into the graph without starting a second preview.
+  const directory = document.getElementById("world-explorer");
+  function pointToLink(target) {
+    const link = target?.closest?.('a[href^="#world/"]');
+    const id = link && directory.contains(link) ? decodeURIComponent(link.hash.slice(7)) : null;
+    local.graphCleanup?.focusNote(id);
+  }
+  directory.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") pointToLink(e.target);
+  });
+  directory.addEventListener("pointerleave", () => pointToLink(null));
+  directory.addEventListener("focusin", (e) => {
+    if (e.target.matches(":focus-visible")) pointToLink(e.target);
+  });
+  directory.addEventListener("focusout", () => pointToLink(null));
+  document.getElementById("note-search").addEventListener("input", () => pointToLink(null));
+
   function highlight(name) {
     filter = name;
     for (const b of legend.children) b.setAttribute("aria-pressed", String(b.dataset.group === name));
@@ -238,6 +255,7 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
     },
     show(id, enter) {
       if (dialog.open) dialog.close();
+      pointToLink(null);
       endFlight();
       highlight("");
       const overview = id === "index";

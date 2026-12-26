@@ -56,6 +56,14 @@
 #theme-custom {
   transform: translateX(200%);
 }
+.exchange {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: visible;
+}
 #theme-choices {
   position: absolute;
   inset: 0;
@@ -116,6 +124,10 @@ html.field-cursor #theme-picker :is(.theme-orb, #theme-choices) {
 }
 #field-pointer {
   box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  transition: box-shadow .16s;
+}
+body:has(.theme-orb:hover) #field-pointer {
+  box-shadow: 0 0 0 1px var(--surface), 0 0 0 2px var(--line);
 }
 #color-wheel {
   --size: min(11.5rem, 100vw - 1.5rem, 100svh - 4.5rem);
@@ -249,10 +261,10 @@ body {
   color: var(--chosen-ink);
   background: var(--surface);
 }
-:root[data-custom] :is(.primary, .social) a {
+:root[data-custom] :is(.primary, .social) :where(a, #language-toggle) {
   color: var(--muted);
 }
-:root[data-custom] :is(.primary, .social) a:is(:hover, :focus-visible, [aria-current]),
+:root[data-custom] :is(.primary, .social) :where(a, #language-toggle):is(:hover, :focus-visible, [aria-current]),
 :root[data-custom] .reading a,
 :root[data-custom] #world-explorer :is(a[aria-current], a:hover, summary:hover) {
   color: var(--chosen-ink);

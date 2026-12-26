@@ -1,6 +1,7 @@
 import covers from "../covers/catalog.mjs";
 import { bilingual, localize, t } from "../language.mjs";
 import { bindNoteTitle } from "../notes/article.mjs";
+import { changeCover, moveCover } from "./cover-motion.mjs";
 
 import {
   picks,
@@ -58,6 +59,7 @@ const approaching = new IntersectionObserver((entries) => {
 
 function artwork(work, mode = "tile") {
   const frame = element("span", "work-art");
+  frame.dataset.work = work.id;
   const { zh, en } = covers[work.id];
   const shared = zh === en || (zh.full && zh.full === en.full);
   const editions = new Map();
@@ -114,6 +116,36 @@ export function createCollection(notes) {
   const hint = document.getElementById("work-hint");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let current, sequence, timer, owner;
+  let shelf, flight, pending, turning;
+
+  function thumbnail(work) {
+    const frame = shelf?.querySelector('[data-work="' + work.id + '"]');
+    return frame && [...frame.children].find(img => img.style.opacity === "1");
+  }
+
+  function cancelFlight() {
+    if (!flight) return;
+    flight.panel.cancel();
+    flight.source?.cancel();
+    flight = null;
+  }
+
+  function travel(closing) {
+    cancelFlight();
+    viewer.toggleAttribute("data-closing", closing);
+    if (!reduced.matches && !document.hidden) {
+      flight = moveCover(viewer, thumbnail(current), closing);
+      // A long browse can end several rows beyond the visible shelf.
+      if (!flight && closing) {
+        flight = { panel: viewer.animate({ opacity: [1, 0] }, { duration: 190, fill: "both" }) };
+      }
+    }
+    if (!flight) {
+      if (closing) dismiss();
+      return;
+    }
+    flight.panel.onfinish = closing ? dismiss : cancelFlight;
+  }
 
   function details(work, large) {
     const copy = element("div", "work-info");
@@ -126,9 +158,7 @@ export function createCollection(notes) {
         const button = element("button", "work-type", pair.labels[index]);
         button.type = "button";
         button.setAttribute("aria-pressed", String(version === work));
-        button.onclick = () => {
-          if (current !== version) display(version);
-        };
+        button.onclick = () => select(version, index ? 1 : -1);
         formats.append(button);
       }
       copy.append(formats);
@@ -154,6 +184,9 @@ export function createCollection(notes) {
   }
   function dismiss() {
     hideHint();
+    cancelFlight();
+    pending = shelf = turning = null;
+    viewer.removeAttribute("data-closing");
     if (viewer.open) viewer.close();
   }
   function leaveHint() {
@@ -189,28 +222,73 @@ export function createCollection(notes) {
   });
   document.getElementById("language-toggle").addEventListener("click", hideHint);
 
-  function display(work) {
+  function display(work, frame, direction = 0) {
     const restoreFocus = scene.contains(document.activeElement);
     current = work;
-    scene.replaceChildren(artwork(work, "full"), details(work, true));
+    const info = details(work, true);
+    if (direction && !reduced.matches) turning = changeCover(scene, frame, info, direction);
+    else scene.replaceChildren(frame, info);
     // Replacing the focused version button would send the next arrow key to the page.
     if (restoreFocus) {
       const button = scene.querySelector('[aria-pressed="true"]') ?? viewer.querySelector(".work-close");
       button.focus({ preventScroll: true });
     }
-    if (!reduced.matches) scene.animate({ opacity: [0, 1] }, { duration: 180, easing: "ease-out" });
   }
-  function open(work, items) {
+
+  // Keep the current image and caption together until their replacements are
+  // decoded. Rapid clicks advance from the last request, even on a slow link.
+  async function select(work, direction) {
+    if (viewer.hasAttribute("data-closing")) return;
+    if (work === current) {
+      pending = null;
+      return;
+    }
+    const frame = artwork(work, "full");
+    const request = (pending = { work });
+    try {
+      await frame.firstElementChild.decode();
+    } catch {
+      const fallback = thumbnail(work);
+      if (!fallback?.naturalWidth) {
+        if (pending === request) pending = null;
+        return;
+      }
+      frame.firstElementChild.src = fallback.currentSrc;
+    }
+    const animation = flight?.panel ?? turning;
+    if (animation?.playState === "running") await animation.finished.catch(() => {});
+    if (pending !== request || !viewer.open) return;
+    pending = null;
+    display(work, frame, direction);
+  }
+  function open(work, items, button) {
     hideHint();
+    shelf = button.closest("#favourites-list, #collection-list, .topic-works, .mentioned-works");
     sequence = items;
-    display(work);
+    display(work, artwork(work, "full"));
     viewer.querySelector(".work-controls").hidden = items.length < 2;
     viewer.showModal();
+    travel(false);
+  }
+  function closeViewer() {
+    if (!viewer.open || viewer.hasAttribute("data-closing")) return;
+    pending = null;
+    if (flight) {
+      viewer.setAttribute("data-closing", "");
+      flight.panel.onfinish = dismiss;
+      flight.panel.reverse();
+      flight.source.reverse();
+    } else travel(true);
   }
   function step(delta) {
-    display(sequence[(sequence.indexOf(current) + delta + sequence.length) % sequence.length]);
+    const index = sequence.indexOf(pending?.work ?? current);
+    select(sequence[(index + delta + sequence.length) % sequence.length], delta);
   }
-  viewer.querySelector(".work-close").onclick = dismiss;
+  viewer.querySelector(".work-close").onclick = closeViewer;
+  viewer.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeViewer();
+  });
   viewer.querySelector(".work-previous").onclick = () => step(-1);
   viewer.querySelector(".work-next").onclick = () => step(1);
   viewer.addEventListener("keydown", (e) => {
@@ -218,7 +296,7 @@ export function createCollection(notes) {
     if (e.key === "ArrowRight") step(1);
   });
   viewer.addEventListener("click", (e) => {
-    if (e.target === viewer) dismiss();
+    if (e.target === viewer) closeViewer();
   });
 
   function tile(work, onHome) {
@@ -244,7 +322,7 @@ export function createCollection(notes) {
       caption.append(label);
     }
     button.append(art, caption);
-    button.onclick = () => open(work, onHome ? featured : works);
+    button.onclick = () => open(work, onHome ? featured : works, button);
     button.onpointerenter = (e) => {
       if (
         e.pointerType === "mouse" &&
@@ -282,7 +360,7 @@ export function createCollection(notes) {
     copy.append(element("strong", "", paired ? brain.title : work.title));
     if (!compact) copy.append(element("small", "", work.credit));
     button.append(copy);
-    button.onclick = () => open(work, items);
+    button.onclick = () => open(work, items, button);
     return button;
   }
   return {

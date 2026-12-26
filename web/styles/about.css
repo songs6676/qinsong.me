@@ -234,7 +234,11 @@ html.field-cursor .favourite-cover {
   width: 4rem;
   padding-inline: 0.12rem;
 }
-#chat-links .chat-copy:has([role="status"]:not(:empty)) span:first-child,
+#chat-links .chat-copy svg {
+  fill: none;
+  color: inherit;
+}
+#chat-links .chat-copy:has([role="status"]:not(:empty, .copy-success)) svg,
 #chat-links [role="status"]:empty {
   display: none;
 }

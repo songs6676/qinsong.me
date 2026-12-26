@@ -105,40 +105,41 @@ function reveal(value, origin) {
   };
 }
 
-// Keep the real cursor free to follow the mouse during the short rebound.
+// Limit the liquid join to the third dot. Neither the field nor the rest of
+// the palette is filtered. The cursor can still move during the rebound.
 let exchange = [];
 function rebound(from, to, origin) {
   if (from === to || reduced.matches || !custom.animate || document.hidden) return;
   if (!window.KeyframeEffect || !("pseudoElement" in KeyframeEffect.prototype)) return;
-  const timing = { duration: 180, easing: "cubic-bezier(.32,.04,.23,1)" };
+  const timing = { duration: 210, easing: "ease-in-out" };
   const withCursor = origin === custom && !pointer.hidden;
   const box = custom.getBoundingClientRect();
   const dx = withCursor ? cursor.x - box.left - box.width / 2 : 0;
-  const dy = withCursor ? cursor.y - box.top - box.height / 2 : 0;
-  const reach = Math.min(0.3, 5.6 / Math.max(1, Math.hypot(dx, dy)));
-  const move = (amount) => `${dx * reach * amount}px ${dy * reach * amount}px`;
-
-  function dot(target, before, after, direction, pseudoElement = null) {
-    const near = move(direction);
-    exchange.push(target.animate([
-      { translate: "0px", backgroundColor: before },
-      { offset: 0.24, translate: near, backgroundColor: before },
-      { offset: 0.28, translate: near, backgroundColor: after },
-      { offset: 0.65, translate: move(-0.4 * direction), backgroundColor: after },
-      { translate: "0px", backgroundColor: after },
-    ], { ...timing, pseudoElement }));
-    exchange.push(target.animate({
-      transform: ["scale(1)", "scale(.84)", "scale(1.08)", "scale(1)"],
-      offset: [0, 0.26, 0.65, 1],
-    }, { ...timing, pseudoElement, composite: "add" }));
-  }
-  dot(custom, from, to, 1, "::before");
-  dot(withCursor ? pointer : swap, to, from, -1);
-  exchange.push(custom.animate({
-    scale: [1, 0.85, 1.07, 1],
-    borderColor: [to, to, from, from],
-    offset: [0, 0.26, 0.65, 1],
-  }, { ...timing, pseudoElement: "::after" }));
+  const dy = withCursor ? cursor.y - box.top - box.height / 2 : 1;
+  const drops = custom.querySelector(".exchange");
+  const [slotDot, sample] = drops.querySelectorAll("circle");
+  drops.style.rotate = Math.atan2(dy, dx) + "rad";
+  const distance = Math.min(21, Math.hypot(dx, dy));
+  const offset = [0, .21, .44, .5, .78, 1];
+  const play = (target, frames, options) =>
+    exchange.push(target.animate(frames, { ...timing, ...options }));
+  play(custom, { opacity: [0, 0] }, { pseudoElement: "::before" });
+  play(drops, { visibility: ["visible", "visible"] });
+  play(slotDot, {
+    offset, fill: [from, from, from, to, to, to],
+    transform: ["none", "translateX(-5px) scale(.84)", "scale(1.09)",
+      "scale(1.09)", "translateX(-4px) scale(.93)", "none"],
+  });
+  const edge = "translateX(" + distance + "px) scale(" + (withCursor ? 1 : 0) + ")";
+  play(sample, {
+    offset, fill: [to, to, to, from, from, from],
+    transform: [edge, "translateX(11px)", "scale(.6)", "scale(.6)", "translateX(12px)", edge],
+  });
+  play(custom, { offset, scale: [1, 1.06, .88, .88, 1.08, 1],
+    borderColor: [to, to, to, from, from, from] }, { pseudoElement: "::after" });
+  if (withCursor) play(pointer, { opacity: [0, 0, 1], offset: [0, .8, 1] });
+  else play(swap, { offset, scale: [1, 1, .84, .84, 1.05, 1],
+    backgroundColor: [to, to, to, from, from, from] });
 }
 
 function choose(value, origin) {
