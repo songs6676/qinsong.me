@@ -2,6 +2,7 @@
 // layout hints, never links. Unknown directories get their own colour.
 const styles = {
   Thoughts: [0.64, 0.45, "#cb6844", "#ff9e75"],
+  Journal: [0.36, 0.62, "#397d69", "#87c8ae"],
   Methods: [0.31, 0.68, "#8963b0", "#c6a5f1"],
   Problems: [0.25, 0.24, "#bc8a25", "#f3cc72"],
   Essays: [0.82, 0.77, "#b04772", "#fea6c8"],

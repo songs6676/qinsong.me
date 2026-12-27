@@ -24,7 +24,7 @@ from note_translations import TRANSLATIONS, english_html, english_notes
 
 DIST = LIBRARY
 HISTORY = OUTPUT / ".draft-history.json"
-VISIBLE_FOLDERS = frozenset({"Thoughts", "References"})
+VISIBLE_FOLDERS = frozenset({"Thoughts", "Journal", "References"})
 IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
 BLOCKS = "h1,h2,h3,h4,h5,h6,p,li,pre,table,blockquote,svg,figure,details,hr"
 TAGS = """h1 h2 h3 h4 h5 h6 p br hr a em i strong b s del ins blockquote ol ul
@@ -351,7 +351,7 @@ def build(images, files):
             captions.update(re.findall(r"(?<!!)\[([^\]\n]+)\]\([^)]+\)", text))
             source_files[relative] = SourceNote(
                 stat, sha256(body).hexdigest(), entry.featured, captions,
-                website_category(relative, entry.reference),
+                website_category(relative, entry.reference, entry.journal),
             )
             dest = contents / relative
             dest.parent.mkdir(parents=True, exist_ok=True)

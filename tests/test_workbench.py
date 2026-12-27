@@ -117,7 +117,7 @@ class WorkbenchTest(unittest.TestCase):
             self.assertIsNone(entry(f"---\n{setting}\nfeatured: true\n---\nBody".encode()))
         for reference in ("true", "false"):
             data = f"---\r\nwebsite: true\r\nwebsite_reference: {reference}\r\nfeatured: true\r\n---\r\nBody"
-            self.assertEqual(entry(data.encode()), (b"Body", reference == "true", True))
+            self.assertEqual(entry(data.encode()), (b"Body", reference == "true", True, False))
         for setting in ("", "featured: false # no", 'featured: "true"', "featured: yes",
                         "other:\n  featured: true", "featured: true\nfeatured: false"):
             data = f"---\nwebsite: true\n{setting}\n---\nfeatured: true".encode()
@@ -141,12 +141,43 @@ class WorkbenchTest(unittest.TestCase):
         for text, expected in (("true", True), ("false", False), ('"true"', None),
                                ("yes", None), ("true\nwebsite_reference: false", None)):
             data = f"---\nwebsite: true\nwebsite_reference: {text}\n---\nBody".encode()
-            self.assertEqual(entry(data), (b"Body", expected, False))
+            self.assertEqual(entry(data), (b"Body", expected, False, False))
         self.assertIsNone(entry(b"---\nwebsite: true\nother:\n  website_reference: true\n---\nBody").reference)
         self.assertEqual(category("Thoughts/Note.md", True), "References")
         self.assertEqual(category("References/Note.md", False), "Thoughts")
         self.assertEqual(category("References/Note.md", None), "References")
         self.assertEqual(category("Thoughts/Thought Experiments/Note.md", False), "Thoughts/Thought Experiments")
+
+    def test_journal_checkbox_only_controls_group(self):
+        entry = note_selection.website_entry
+        for setting in ("", "website: false", 'website: "true"', "featured: true"):
+            self.assertIsNone(entry(f"---\n{setting}\nwebsite_journal: true\n---\nBody".encode()))
+        for setting in ("false", '"true"', "yes", "true\nwebsite_journal: true"):
+            data = f"---\nwebsite: true\nwebsite_journal: {setting}\n---\nBody".encode()
+            self.assertFalse(entry(data).journal)
+        chosen = entry(b"---\nwebsite: true\nwebsite_journal: true\nwebsite_reference: true\n---\nBody")
+        self.assertEqual(chosen.body, b"Body")
+        self.assertTrue(chosen.journal)
+        category = note_selection.website_category
+        self.assertEqual(category("Thoughts/A.md", chosen.reference, chosen.journal), "Journal")
+        self.assertEqual(category("Journal/B.md", False, False), "Thoughts")
+
+    def test_daily_opt_in_and_withdrawal(self):
+        with TemporaryDirectory() as temp:
+            vault = Path(temp).resolve()
+            daily = vault / "Journal" / "Daily" / "2026-W50"
+            daily.mkdir(parents=True)
+            note = daily / "2026-12-10.md"
+            other = daily / "2026-12-11.md"
+            draft = "---\ntype: journal\nwebsite: false\nwebsite_journal: true\n---\nBody"
+            note.write_text(draft)
+            other.write_text(draft)
+            selection = note_selection.WebsiteSelection(vault)
+            self.assertEqual(selection.scan(), {})
+            note.write_text(draft.replace("false", "true"))
+            self.assertEqual(selection.scan(), {"Journal/2026-12-10.md": note})
+            note.write_text(draft)
+            self.assertEqual(selection.scan(), {})
 
     def test_website_selection_changes(self):
         with TemporaryDirectory() as temp:

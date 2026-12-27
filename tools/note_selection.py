@@ -15,6 +15,7 @@ class WebsiteEntry(NamedTuple):
     body: bytes
     reference: bool | None
     featured: bool
+    journal: bool
 
 
 def website_entry(data):
@@ -40,7 +41,12 @@ def website_entry(data):
 
     if checkbox("website") is not True:
         return None
-    return WebsiteEntry(data[header.end():], checkbox("website_reference"), checkbox("featured") is True)
+    return WebsiteEntry(
+        body=data[header.end():],
+        reference=checkbox("website_reference"),
+        featured=checkbox("featured") is True,
+        journal=checkbox("website_journal") is True,
+    )
 
 
 def website_body(data):
@@ -48,18 +54,22 @@ def website_body(data):
     return entry.body if entry is not None else None
 
 
-def website_category(relative, reference):
+def website_category(relative, reference, journal=False):
     # Keep the Quartz path stable for bookmarks, embeds and creation dates.
     default = PurePosixPath(relative).parent.as_posix()
+    if journal:
+        return "Journal"
     if reference is True:
         return "References"
-    if reference is False and default == "References":
+    if default == "Journal" or (reference is False and default == "References"):
         return "Thoughts"
     return default
 
 
 def website_path(path):
-    if path.parent.name == "References":
+    if any(p.name == "Daily" and p.parent.name == "Journal" for p in path.parents):
+        group = "Journal"
+    elif path.parent.name == "References":
         group = "References"
     elif path.parent.name == "Thought Experiments":
         group = "Thoughts/Thought Experiments"

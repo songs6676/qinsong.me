@@ -19,6 +19,11 @@ assert.deepEqual(noteAppearance(hub, true, false), { tint: hub.group.day, radius
 assert.deepEqual(noteAppearance(hub, false, false), { tint: hub.group.night, radius: 4 + Math.sqrt(2) });
 assert.equal(noteAppearance(hub, true, true).radius, 3 + Math.sqrt(2));
 assert.equal(noteAppearance(isolated, true, false).radius, 4);
+const categories = ["Thoughts", "Journal", "References"];
+const { groups } = noteNetwork(Object.fromEntries(categories.map((category) => [
+  category, { category, related: [] },
+])));
+for (const mode of ["day", "night"]) assert.equal(new Set(groups.map((g) => g[mode])).size, 3);
 const graph = noteNetwork(workbench);
 assert.equal(graph.nodes.length, Object.keys(workbench).length);
 assert.equal(

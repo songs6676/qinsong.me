@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import notes from "../web/workbench/notes.mjs";
 
 const root = new URL("../web/workbench/", import.meta.url);
-const folders = new Set(["Thoughts", "References"]);
+const folders = new Set(["Thoughts", "Journal", "References"]);
 const files = new Set(),
   assets = new Set();
 for (const [id, note] of Object.entries(notes)) {

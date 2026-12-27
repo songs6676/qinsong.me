@@ -1,7 +1,7 @@
 import { bilingual } from "../language.mjs";
 import { noteTree, folderName, SELECTED } from "./note-tree.mjs";
 
-const folderOrder = (name) => (name === SELECTED ? -1 : name === "References" ? 1 : 0);
+const folderOrder = new Map([[SELECTED, -1], ["Journal", 1], ["References", 2]]);
 
 // Keep folder and search state in the explorer so readers keep their place when switching notes.
 export function createExplorer(orderedNotes, noteLink, preview) {
@@ -33,7 +33,7 @@ export function createExplorer(orderedNotes, noteLink, preview) {
     const tree = noteTree(orderedNotes, search.value, currentId);
     function appendChildren(container, parent) {
       const folders = [...parent.folders].sort(
-        ([a], [b]) => folderOrder(a) - folderOrder(b) || a.localeCompare(b, "zh-CN")
+        ([a], [b]) => (folderOrder.get(a) ?? 0) - (folderOrder.get(b) ?? 0) || a.localeCompare(b, "zh-CN")
       );
       for (const [name, folder] of folders) {
         const details = document.createElement("details");
@@ -47,6 +47,11 @@ export function createExplorer(orderedNotes, noteLink, preview) {
         summary.append(label, count);
         const children = document.createElement("div");
         children.className = "folder-children";
+        if (!folder.count) {
+          const empty = document.createElement("p");
+          empty.className = "no-results";
+          children.append(bilingual(empty, "暂无日记", "No entries yet"));
+        }
         appendChildren(children, folder);
         details.append(summary, children);
         container.append(details);
@@ -55,7 +60,7 @@ export function createExplorer(orderedNotes, noteLink, preview) {
     }
     const list = document.createDocumentFragment();
     if (!filtering) list.append(noteLink("index", true));
-    if (!tree.count) {
+    if (filtering && !tree.count) {
       const p = document.createElement("p");
       p.className = "no-results";
       p.setAttribute("role", "status");

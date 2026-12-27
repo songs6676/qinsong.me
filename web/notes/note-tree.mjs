@@ -3,6 +3,7 @@ const labels = new Map(
   Object.entries({
     [SELECTED]: "精选笔记",
     Thoughts: "思考",
+    Journal: "日记",
     "Thought Experiments": "思想实验",
     Methods: "方法",
     Essays: "随笔",
@@ -20,6 +21,7 @@ export function noteTree(entries, query, activeId) {
   const term = query.trim().toLowerCase();
   const folder = (path) => ({ path, folders: new Map(), notes: [], count: 0, current: false });
   const root = folder("");
+  const journalDates = new Map();
   for (const [id, note] of entries) {
     const category = note.category === "." ? "" : note.category;
     const featured = note.featured === true;
@@ -41,6 +43,16 @@ export function noteTree(entries, query, activeId) {
       if (id === activeId) parent.current = true;
     }
     parent.notes.push(id);
+    if (category === "Journal") {
+      journalDates.set(id, note.title.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "");
+    }
+  }
+  // Keep dated entries in reading order even when an older entry is edited.
+  const journal = root.folders.get("Journal");
+  if (journal) {
+    journal.notes.sort((a, b) => journalDates.get(b).localeCompare(journalDates.get(a)));
+  } else if (!term && !journalDates.size) {
+    root.folders.set("Journal", folder("Journal"));
   }
   return root;
 }

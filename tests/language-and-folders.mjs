@@ -31,6 +31,22 @@ assert.equal(noteTree(sample, "A/SPORTS").count, 1);
 assert.equal(noteTree(sample, "shoot").count, 1);
 assert.equal(noteTree(sample, "no such note").folders.size, 0);
 assert.equal(folderName("References"), "参考");
+assert.equal(folderName("Journal"), "日记");
+assert.equal(tree.folders.get("Journal").count, 0);
+assert(!noteTree(sample, "shoot").folders.has("Journal"));
+const journals = [
+  ["first", { category: "Journal", title: "2026-12-01" }],
+  ["last", { category: "Journal", title: "2026-12-03 旅行" }],
+  ["pick", { category: "Journal", title: "2026-12-02", featured: true }],
+];
+for (const query of ["", "日记", "journal"]) {
+  const tree = noteTree(journals, query, "last");
+  assert.equal(tree.count, 3);
+  assert.equal(tree.folders.get("Journal").current, true);
+  assert.deepEqual(tree.folders.get("Journal").notes, ["last", "first"]);
+  assert.deepEqual(tree.folders.get("Selected Notes").notes, ["pick"]);
+}
+assert(!noteTree([journals[2]], "").folders.has("Journal"));
 const bilingualPaths = [
   ["id", { category: "Thoughts/Thought Experiments", title: "红绿色盲", titleEn: "Red–Green Color Blindness" }],
 ];
