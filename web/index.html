@@ -47,15 +47,7 @@
           data-en-label="White with a black cursor"></button>
         <button type="button" class="theme-orb" id="theme-custom" aria-controls="color-wheel"
           aria-expanded="false" aria-label="交换并应用光标颜色"
-          data-en-label="Swap and apply the cursor colour">
-          <svg class="exchange" viewBox="-22 -22 44 44" aria-hidden="true">
-            <filter id="join-drops" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
-              <feGaussianBlur stdDeviation="1.7"/>
-              <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
-            </filter>
-            <g filter="url(#join-drops)"><circle r="8"/><circle r="6"/></g>
-          </svg>
-        </button>
+          data-en-label="Swap and apply the cursor colour"></button>
         <div id="color-wheel" inert>
           <canvas id="color-ring" width="368" height="368" tabindex="0" role="slider"
             aria-valuemin="0" aria-valuemax="359" aria-label="光标颜色，左右改变色相，上下改变明暗，回车交换"

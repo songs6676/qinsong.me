@@ -35,10 +35,6 @@ let preference = requested() || read(themeKey);
 const selection = () => preference || (dark.matches ? "dark" : "light");
 let active;
 let slot;
-function setSlot(color) {
-  slot = color;
-  picker.style.setProperty("--phase-color", color);
-}
 
 // The field and the palette use the same dot. Sample it only when the palette
 // opens, so animating hundreds of particles never invalidates the header styles.
@@ -65,8 +61,15 @@ function render(value) {
     root.style.setProperty("--chosen", value);
     for (const key of ["ink", "copy", "muted"]) root.style.setProperty("--chosen-" + key, colors[key]);
   }
-  for (const button of options.querySelectorAll(".theme-orb")) {
-    button.setAttribute("aria-pressed", String(button.id === "theme-" + (colored ? "custom" : value)));
+  // The stored colour can match a preset, even when that preset isn't selected.
+  const swatches = { dark: "#111111", light: "#ffffff", custom: slot };
+  const background = channels(colored ? value : swatches[value]);
+  for (const [name, fill] of Object.entries(swatches)) {
+    const button = document.getElementById("theme-" + name);
+    const blendsIn = channels(fill).every((n, i) => Math.abs(n - background[i]) < 48);
+    button.style.setProperty("--fill", fill);
+    button.toggleAttribute("data-low-contrast", blendsIn);
+    button.setAttribute("aria-pressed", String(name === (colored ? "custom" : value)));
   }
   root.dispatchEvent(new Event("site-theme-change"));
 }
@@ -105,50 +108,10 @@ function reveal(value, origin) {
   };
 }
 
-// Limit the liquid join to the third dot. Neither the field nor the rest of
-// the palette is filtered. The cursor can still move during the rebound.
-let exchange = [];
-function rebound(from, to, origin) {
-  if (from === to || reduced.matches || !custom.animate || document.hidden) return;
-  if (!window.KeyframeEffect || !("pseudoElement" in KeyframeEffect.prototype)) return;
-  const timing = { duration: 210, easing: "ease-in-out" };
-  const withCursor = origin === custom && !pointer.hidden;
-  const box = custom.getBoundingClientRect();
-  const dx = withCursor ? cursor.x - box.left - box.width / 2 : 0;
-  const dy = withCursor ? cursor.y - box.top - box.height / 2 : 1;
-  const drops = custom.querySelector(".exchange");
-  const [slotDot, sample] = drops.querySelectorAll("circle");
-  drops.style.rotate = Math.atan2(dy, dx) + "rad";
-  const distance = Math.min(21, Math.hypot(dx, dy));
-  const offset = [0, .21, .44, .5, .78, 1];
-  const play = (target, frames, options) =>
-    exchange.push(target.animate(frames, { ...timing, ...options }));
-  play(custom, { opacity: [0, 0] }, { pseudoElement: "::before" });
-  play(drops, { visibility: ["visible", "visible"] });
-  play(slotDot, {
-    offset, fill: [from, from, from, to, to, to],
-    transform: ["none", "translateX(-5px) scale(.84)", "scale(1.09)",
-      "scale(1.09)", "translateX(-4px) scale(.93)", "none"],
-  });
-  const edge = "translateX(" + distance + "px) scale(" + (withCursor ? 1 : 0) + ")";
-  play(sample, {
-    offset, fill: [to, to, to, from, from, from],
-    transform: [edge, "translateX(11px)", "scale(.6)", "scale(.6)", "translateX(12px)", edge],
-  });
-  play(custom, { offset, scale: [1, 1.06, .88, .88, 1.08, 1],
-    borderColor: [to, to, to, from, from, from] }, { pseudoElement: "::after" });
-  if (withCursor) play(pointer, { opacity: [0, 0, 1], offset: [0, .8, 1] });
-  else play(swap, { offset, scale: [1, 1, .84, .84, 1.05, 1],
-    backgroundColor: [to, to, to, from, from, from] });
-}
-
 function choose(value, origin) {
-  for (const animation of exchange) animation.cancel();
-  exchange = [];
   if (value.startsWith("#")) {
-    rebound(slot, value, origin);
     take(slot);
-    setSlot(value);
+    slot = value;
   } else {
     // This also restores the cursor after sampling on the current background.
     take(presetCursor[value]);
@@ -166,7 +129,7 @@ function choose(value, origin) {
 function restore() {
   const value = selection();
   const stored = read(slotKey);
-  setSlot(value.startsWith("#") ? value : stored?.startsWith("#") ? stored : "#246bff");
+  slot = value.startsWith("#") ? value : stored?.startsWith("#") ? stored : "#246bff";
   render(value);
   take(presetCursor[root.dataset.theme === "paper" ? "light" : "dark"]);
 }

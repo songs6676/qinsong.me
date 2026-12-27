@@ -80,6 +80,12 @@ export function bindFieldInput(readField, pageObstacles) {
     }
   }
 
+  function showPointer() {
+    dot.paint(pointer);
+    pointer.hidden = false;
+    root.classList.add("field-cursor");
+  }
+
   function track(e, cover = null) {
     const wasActive = mouse.active;
     const fromX = mouse.x,
@@ -98,11 +104,7 @@ export function bindFieldInput(readField, pageObstacles) {
     }
     if (pointer.hidden) dot.offsetX = dot.offsetY = 0;
     dot.move(e.clientX, e.clientY, performance.now(), magnet);
-    if (!mouse.touch) {
-      dot.paint(pointer);
-      pointer.hidden = false;
-      root.classList.add("field-cursor");
-    }
+    if (!mouse.touch) showPointer();
     if (cover) return;
     const field = readField();
     projectMouse(field);
@@ -130,17 +132,14 @@ export function bindFieldInput(readField, pageObstacles) {
   let hoverPoint = null;
   function hover(e) {
     onSwitch =
-      e.pointerType === "mouse" && picker.contains(e.target) && !e.target.closest?.("#color-wheel");
+      e.pointerType === "mouse" && picker.contains(e.target) && !e.target.closest("#color-wheel");
     if (onSwitch) {
+      // Keep the carried colour and the exact hit point, even when the field is idle.
       mouse.active = false;
-      // Keep the dot centred on the actual hit point on both sides of the palette.
       dot.move(e.clientX, e.clientY, performance.now(), null);
       dot.size = 1;
       dot.stretch = dot.velocity = dot.offsetX = dot.offsetY = 0;
-      dot.paint(pointer);
-      pointer.hidden = false;
-      root.classList.add("field-cursor");
-      return;
+      return showPointer();
     }
     const cover =
       e.pointerType === "mouse" && !mouse.down && e.target.closest?.(".favourite-cover");
