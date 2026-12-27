@@ -1,4 +1,4 @@
-import { clearHeadings, turnHeadings } from "./language-motion.mjs";
+import { clearHeadings, createGlobeTurn, turnHeadings } from "./language-motion.mjs";
 
 // URL previews do not override the reader's saved choice.
 export function chooseLanguage(preferences, requested, saved) {
@@ -117,6 +117,7 @@ export function initLanguage() {
   });
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const turnGlobe = createGlobeTurn(button);
   let fades = [];
   function stopFades() {
     for (const fade of fades) {
@@ -143,11 +144,15 @@ export function initLanguage() {
   }
 
   function switchCopy() {
+    const next = language();
+    const animate = !reduceMotion.matches && !document.hidden && !!button.animate &&
+      url.searchParams.get("langMotion") !== "none";
+    turnGlobe(next, animate);
     clearHeadings();
     stopFades();
     // Two taps during fade-out cancel each other before the text changes.
-    if (language() === t("zh", "en")) return;
-    if (reduceMotion.matches || document.hidden || !button.animate || url.searchParams.get("langMotion") === "none") {
+    if (next === t("zh", "en")) return;
+    if (!animate) {
       sync();
       return;
     }

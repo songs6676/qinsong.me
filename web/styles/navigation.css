@@ -141,19 +141,8 @@ body[data-view="about"] .primary::before {
 }
 
 #language-toggle {
-  --globe-tone: #da734b;
-  --globe-color: var(--globe-tone);
   align-self: center;
   padding: 0;
-}
-:root[lang="en"] #language-toggle {
-  --globe-tone: #7faacb;
-}
-:root[data-custom] #language-toggle {
-  --globe-color: color-mix(in srgb, var(--globe-tone) 62%, var(--chosen-ink));
-}
-#language-toggle ellipse {
-  transform-origin: center;
 }
 .language-roll {
   position: fixed;
