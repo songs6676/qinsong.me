@@ -241,6 +241,14 @@ def track_blocks(blocks, previous, observed, source_changed):
 SourceNote = namedtuple("SourceNote", "stat source_hash featured captions category")
 
 
+def is_brief(category, body):
+    # Use the same length cue in both languages, based only on the visible source.
+    if category.split("/")[0] != "Thoughts":
+        return False
+    length = len("".join(body.get_text().split()))
+    return 0 < length <= 140
+
+
 def export(source_files, attachments, generated, started):
     old_history = json.loads(HISTORY.read_text(encoding="utf-8")) if HISTORY.exists() else None
     previous = old_history["notes"] if old_history else {}
@@ -297,6 +305,8 @@ def export(source_files, attachments, generated, started):
             public[slug]["titleEn"] = translations[slug]["title"]
         if featured:
             public[slug]["featured"] = True
+        if is_brief(category, body):
+            public[slug]["brief"] = True
     for name, data in assets.items():
         path = DIST / "assets" / name
         if not path.exists():

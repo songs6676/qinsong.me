@@ -51,8 +51,6 @@ export function noteTree(entries, query, activeId) {
   const journal = root.folders.get("Journal");
   if (journal) {
     journal.notes.sort((a, b) => journalDates.get(b).localeCompare(journalDates.get(a)));
-  } else if (!term && !journalDates.size) {
-    root.folders.set("Journal", folder("Journal"));
   }
   return root;
 }

@@ -27,21 +27,19 @@ export function bilingual(element, zh, en) {
 }
 
 const formats = new Map();
-export function dateText(iso, withTime = false) {
+export function dateText(iso) {
   const lang = t("zh-CN", "en-GB");
-  const key = lang + withTime;
-  if (!formats.has(key))
+  if (!formats.has(lang))
     formats.set(
-      key,
+      lang,
       new Intl.DateTimeFormat(lang, {
         timeZone: "Asia/Shanghai",
         year: "numeric",
         month: t("2-digit", "short"),
         day: "2-digit",
-        ...(withTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}),
       })
     );
-  return formats.get(key).format(new Date(iso));
+  return formats.get(lang).format(new Date(iso));
 }
 
 // Keep the first visible cover, or the About line a quarter down the screen,

@@ -14,12 +14,15 @@ export function noteNetwork(notes) {
     const name = note.category.split("/")[0];
     if (!groups.has(name)) {
       const [x, y, day, night] = styles[name] ?? [0.5, 0.5, "#52738a", "#bcdae9"];
-      groups.set(name, { name, x, y, day, night, count: 0 });
+      groups.set(name, { name, x, y, day, night, count: 0, selected: 0 });
     }
     const group = groups.get(name);
+    const featured = note.featured === true;
+    if (featured) group.selected++;
     return {
       id,
       index,
+      featured,
       title: note.title,
       modified: Date.parse(note.modified),
       group,
@@ -48,11 +51,26 @@ export function noteNetwork(notes) {
 
 // All views use the full degree of a note, even if some neighbours are
 // absent from a local graph. Tint and radius also drive the flying dots.
-export function noteAppearance(note, paper, compact) {
+export function noteAppearance(note, paper, compact, overview = false) {
   return {
     tint: paper ? note.group.day : note.group.night,
-    radius: (compact ? 3 : 4) + Math.min(2.4, Math.sqrt(note.neighbors.size)),
+    radius: (compact ? 3 : 4) + (overview ? 2 : 0) + Math.min(2.4, Math.sqrt(note.neighbors.size)),
   };
+}
+
+// The article is first. Start its neighbours evenly spaced before D3
+// accounts for links between neighbours and the reader's dragging.
+export function placeNeighbors(nodes, width, height) {
+  const distance = Math.min(60, Math.min(width, height) * .28);
+  const [current, ...neighbors] = nodes;
+  current.x = width / 2;
+  current.y = height / 2;
+  neighbors.forEach((n, i) => {
+    const angle = 2 * Math.PI * i / neighbors.length - Math.PI / 4;
+    n.x = current.x + distance * Math.cos(angle);
+    n.y = current.y + distance * Math.sin(angle);
+  });
+  return distance;
 }
 
 // Settle once per map size. The spring between linked notes is stronger
@@ -105,5 +123,42 @@ export function placeNotes({ nodes, links }, width, height) {
       n.y = Math.min(height - padding, Math.max(padding, n.y + n.dy * 0.6));
     }
   }
-  return space;
+  fitOverview(nodes, links, width, height);
+}
+
+// Frame the settled points themselves, not the directory's suggested centre.
+// Keep the zoom transform free for the reader and the same positions for flight.
+function fitOverview(nodes, links, width, height) {
+  if (nodes.length === 1) {
+    nodes[0].x = width / 2;
+    nodes[0].y = height / 2;
+    return;
+  }
+  const linked = new Set(links.flat());
+  const detached = [], core = [];
+  for (const n of nodes) {
+    if (n.featured && !linked.has(n)) detached.push(n);
+    else core.push(n);
+  }
+  const compact = width < 470 && detached.length > 0;
+  // Leave space for two lines of text, or three on narrow displays.
+  const edge = Math.min(height / 3, compact ? 78 : 58);
+  if (core.length) {
+    const xs = core.map(n => n.x), ys = core.map(n => n.y);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const dx = Math.max(...xs) - left, dy = Math.max(...ys) - top;
+    const sx = Math.min(5, width * (compact ? .63 : .7) / Math.max(dx, 1));
+    const padding = detached.length ? Math.max(edge, height * .17) + 20 : height * .12;
+    const sy = Math.min(5, Math.max(height * .36, height - padding * 2) / Math.max(dy, 1));
+    for (const n of core) {
+      n.x = width * (compact ? .45 : .5) + (n.x - left - dx / 2) * Math.min(sx, sy * 2.2);
+      n.y = height * .5 + (n.y - top - dy / 2) * Math.min(sy, sx * 1.6);
+    }
+  }
+  // Spread unlinked, selected notes along the perimeter without adding edges.
+  detached.forEach((n, i) => {
+    const a = 2 * Math.PI * (i + .5) / detached.length - Math.PI;
+    n.x = width * (.5 + .41 * Math.cos(a));
+    n.y = Math.max(edge, Math.min(height - edge, height * (.5 + .39 * Math.sin(a))));
+  });
 }

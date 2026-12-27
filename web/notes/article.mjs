@@ -60,7 +60,7 @@ function timeBadge(zh, en, iso) {
   const date = document.createElement("time");
   date.dateTime = iso;
   return localize(date, (el) => {
-    el.textContent = t(zh, en) + " " + dateText(iso, true);
+    el.textContent = t(zh, en) + " " + dateText(iso);
   });
 }
 
@@ -79,10 +79,11 @@ export async function loadWorkbenchNote(note, signal) {
 export async function fillWorkbenchNote(body, note, ready, request = loadWorkbenchNote(note)) {
   const dates = document.createElement("div");
   dates.className = "wb-note-dates";
-  dates.append(
-    timeBadge("创建 · 文件记录", "Created (file record)", note.created),
-    timeBadge("最近保存", "Last saved", note.modified)
-  );
+  if (note.brief) dates.append(bilingual(document.createElement("span"), "短记", "Short note"));
+  dates.append(timeBadge("创建于", "Created", note.created));
+  if (dateText(note.created) !== dateText(note.modified)) {
+    dates.append(timeBadge("更新于", "Updated", note.modified));
+  }
   const article = document.createElement("div");
   article.className = "wb-note-content";
   body.append(dates, article);

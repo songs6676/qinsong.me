@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { noteNetwork, placeNotes, noteAppearance } from "../web/notes/note-layout.mjs";
+import { noteNetwork, placeNotes, placeNeighbors, noteAppearance } from "../web/notes/note-layout.mjs";
 import workbench from "../web/workbench/notes.mjs";
 
 const note = (related, modified) => ({ related, modified, category: "Projects/Ideas" });
@@ -19,6 +19,37 @@ assert.deepEqual(noteAppearance(hub, true, false), { tint: hub.group.day, radius
 assert.deepEqual(noteAppearance(hub, false, false), { tint: hub.group.night, radius: 4 + Math.sqrt(2) });
 assert.equal(noteAppearance(hub, true, true).radius, 3 + Math.sqrt(2));
 assert.equal(noteAppearance(isolated, true, false).radius, 4);
+assert.equal(noteAppearance(isolated, true, false, true).radius, 6);
+
+// An isolated selection keeps its category and never gains a fake edge.
+const example = noteNetwork(Object.fromEntries(Array.from({length:19}, (_, i) => [
+  String(i), {
+    category: "Thoughts",
+    related: i < 10 ? [String(i + 1)] : [],
+    featured: i >= 16
+  }
+])));
+assert.equal(example.groups[0].selected, 3);
+assert.equal(example.groups[0].count, 19);
+for (const [width, height] of [[280,304], [350,338], [931,353]]) {
+  placeNotes(example, width, height);
+  const xs = example.nodes.map(n => n.x), ys = example.nodes.map(n => n.y);
+  assert(Math.max(...xs) - Math.min(...xs) > width * .5);
+  assert(Math.max(...ys) - Math.min(...ys) > height * .45);
+  assert.equal(example.links.length, 10);
+  for (const n of example.nodes.filter(n => n.featured)) {
+    assert.equal(n.neighbors.size, 0);
+    assert(n.y >= 55 && height - n.y >= 55);
+  }
+}
+const near = [{}, {}, {}, {}];
+for (const width of [120, 222, 350]) {
+  const distance = placeNeighbors(near, width, 248);
+  assert.equal(distance, width < 200 ? width * .28 : 60);
+  for (const n of near.slice(1)) {
+    assert(Math.abs(Math.hypot(n.x - width/2, n.y - 124) - distance) < 1e-6);
+  }
+}
 const categories = ["Thoughts", "Journal", "References"];
 const { groups } = noteNetwork(Object.fromEntries(categories.map((category) => [
   category, { category, related: [] },

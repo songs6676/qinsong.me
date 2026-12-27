@@ -100,7 +100,8 @@ export function createNotePreview(scope, panel, notes) {
         .split("/")
         .map((name) => t(folderName(name), name))
         .join(" / ");
-      el.textContent = category + t(" · 更新于 ", " · Updated ") + dateText(note.modified);
+      const kind = note.brief ? t("短记", "Short note") : category;
+      el.textContent = kind + t(" · 更新于 ", " · Updated ") + dateText(note.modified);
     });
     bindNoteTitle(title, note);
     content.textContent = t("正在加载笔记…", "Loading note…");

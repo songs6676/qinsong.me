@@ -15,6 +15,14 @@ const views = {
 let active = { page: "about", id: null };
 const noteArticle = qs("#note-article");
 let reader;
+
+// Use the same translated heading for the page, history and browser tab.
+function updateTitle() {
+  const title = qs("h1", views[active.page])?.textContent.trim();
+  document.title = title ? title + " · Song" : "Song";
+}
+window.addEventListener("site-language-change", updateTitle);
+
 // Warm the module on intent. Create the graph and its listeners only on entry.
 const worldLink = qs('[data-page="world"]');
 for (const event of ["pointerenter", "focus", "pointerdown"]) {
@@ -137,7 +145,7 @@ function switchPage(old, next) {
 // Update the active view, explorer and graph before the particle canvas measures the layout.
 function showView(next, { enter = false, first = false, request } = {}) {
   const changed = active.page !== next.page;
-  if (active.page === "world" && changed) reader.graph.hide();
+  if (active.page === "world" && changed) reader.graph.hide({ returningHome: next.page === "about" });
   active = next;
   document.body.dataset.view = active.page;
   for (const [key, el] of Object.entries(views)) {
@@ -145,6 +153,7 @@ function showView(next, { enter = false, first = false, request } = {}) {
     el.classList.toggle("enter", enter && !el.hidden && !next.origin);
   }
   if (active.page === "world") reader.show(next, { enteringWorld: changed, enter, request });
+  updateTitle();
   if (next.restore != null) {
     window.scrollBy(0, shelf.getBoundingClientRect().top - next.restore);
   } else if (active.page === "about" && active.id === "beliefs") {

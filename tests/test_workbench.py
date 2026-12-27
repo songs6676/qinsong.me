@@ -14,6 +14,17 @@ import publish_notes
 
 
 class WorkbenchTest(unittest.TestCase):
+    def test_brief_is_based_on_visible_text_in_thoughts(self):
+        def brief(text, category="Thoughts"):
+            return publish_notes.is_brief(category, BeautifulSoup(text, "html.parser"))
+
+        self.assertTrue(brief('<a href="' + "x" * 150 + '">短记</a>', "Thoughts/Thought Experiments"))
+        self.assertTrue(brief("<p>" + "字 " * 140 + "</p>"))
+        self.assertFalse(brief("字" * 141))
+        self.assertFalse(brief("<li> </li>"))
+        self.assertFalse(brief("中文房间", "References"))
+        self.assertFalse(brief("今天", "Journal"))
+
     def test_english_only_uses_current_selected_text(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "translations.json"

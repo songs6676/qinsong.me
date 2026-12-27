@@ -8,12 +8,40 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from about_page import outline_parts
 from preview import homepage
 import rebuild_examples
 from site_paths import CONTENT
 
 
 class Examples(unittest.TestCase):
+    def test_contact_can_follow_a_longer_introduction(self):
+        for lang, word in (("zh", "交流"), ("en", "chat")):
+            hello, _ = outline_parts(f"- Song\n- Hello!\n- {word}\n- {word}", {}, lang)
+            doc = BeautifulSoup(hello, "html.parser")
+            self.assertEqual(len(doc.select(".chat-trigger")), 1)
+            trigger = doc.select_one("li:nth-child(3) .chat-trigger")
+            self.assertEqual(trigger.text, word)
+            self.assertEqual(trigger["popovertarget"], "chat-links")
+
+    def test_reworded_beliefs_and_topic_links(self):
+        world = "The world exists independently of us, but our brains construct the world we experience."
+        mind = "Intelligence and consciousness can be created. Free will is an illusion."
+        source = (f"- Topics\n    - {world}\n    - {mind}\n"
+                  "    - Contentment & gratitude (See also [[Joy]])\n"
+                  "    - Emergence [[Examples]]")
+        notes = {"thoughts/" + title.lower(): {"title": title, "category": "Thoughts"}
+                 for title in ("Joy", "Examples")}
+        _, groups = outline_parts(source, notes, "en")
+        doc = BeautifulSoup(groups, "html.parser")
+        self.assertEqual(doc.select_one("[data-works=perception]").text, world)
+        self.assertEqual(doc.select_one("[data-works=consciousness]").text, mind)
+        gratitude = doc.select_one("button[data-notes]")
+        self.assertEqual(gratitude.text, "Contentment & gratitude")
+        self.assertEqual(json.loads(gratitude["data-notes"]), ["thoughts/joy"])
+        self.assertFalse(doc.select_one("[data-swarm=emergence]").has_attr("data-notes"))
+        self.assertEqual(doc.select_one("a.topic-article")["href"], "#world/thoughts%2Fexamples")
+
     def test_about_uses_only_the_current_manifest(self):
         root = CONTENT / "example" / "Workbench"
         with TemporaryDirectory() as tmp:

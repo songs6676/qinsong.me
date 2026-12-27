@@ -4,6 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+from urllib.parse import quote
 
 from markdown_it import MarkdownIt
 from markdown_it.tree import SyntaxTreeNode
@@ -17,11 +18,19 @@ ABOUT_SOURCES = {
 
 # Inline highlights can open effects even when no note is linked.
 TOPICS = (
-    "objectively", "objective", "subjective consciousness", "emergence",
+    "objective", "subjective consciousness", "emergence",
     "Do what you enjoy", "Abstraction and encapsulation", "First-principles thinking",
     "Meditation", "Being content with and grateful for what we have",
-    "Sports & exercise", "Sports and exercise", "Simplicity & clarity", "Simplicity and clarity",
+    "Sports & exercise", "Simplicity & clarity",
 )
+ALIASES = {
+    "objectively": "objective",
+    "the world exists independently of us": "objective",
+    "intelligence and consciousness": "subjective consciousness",
+    "contentment & gratitude": "being content with and grateful for what we have",
+    "sports and exercise": "sports & exercise",
+    "simplicity and clarity": "simplicity & clarity",
+}
 ZH_TERMS = {
     "客观存在": "objective",
     "主观意识": "subjective consciousness",
@@ -38,13 +47,13 @@ ZH_TERMS = {
     "简洁直观": "simplicity & clarity",
     "简单、清楚": "simplicity & clarity",
 }
-HIGHLIGHT = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, TOPICS)) + r")(?!\w)", re.I)
+HIGHLIGHT = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, [*TOPICS, *ALIASES])) + r")(?!\w)", re.I)
 # Chinese terms can appear without spaces. Match the longest term first
 # so a shorter prefix cannot hide the rest of a label.
 ZH_HIGHLIGHT = re.compile("|".join(map(re.escape, sorted(ZH_TERMS, key=len, reverse=True))))
 EFFECTS = {"meditation", "emergence"}
 WORK_TOPICS = {
-    "objective": "perception", "objectively": "perception",
+    "objective": "perception",
     "subjective consciousness": "consciousness", "meditation": "meditation",
 }
 WIKI = re.compile(r"(!?)\[\[([^\]\n]+)\]\]")
@@ -143,6 +152,7 @@ def render_topic(item, md, lookup, notes, language):
         before, after = label[:match.start()], label[match.end():]
         phrase = match[1] if match.re == BOLD else match[0]
     key = ZH_TERMS.get(phrase, phrase.casefold())
+    key = ALIASES.get(key, key)
     links = list(dict.fromkeys(slug for slug in targets if slug in notes))
     work_topic = WORK_TOPICS.get(key)
     # The work key identifies the card, but these two beliefs are complete claims.
@@ -155,6 +165,15 @@ def render_topic(item, md, lookup, notes, language):
     if not links and not detail and key not in EFFECTS and not work_topic:
         return f"<li>{md.renderInline(label)}</li>"
 
+    # Keep the swarm button and the way into the article separate on touch screens.
+    article = ""
+    if key == "emergence" and len(links) == 1:
+        slug = links.pop()
+        note = notes[slug]
+        title = note.get("titleEn") if language == "en" else None
+        article = (f'<a class="topic-article" href="#world/{quote(slug, safe="")}">'
+                   f'{escape(title or note["title"])}</a>')
+
     attrs = ""
     if links:
         attrs += f' data-notes="{escape(json.dumps(links, ensure_ascii=False))}"'
@@ -164,7 +183,7 @@ def render_topic(item, md, lookup, notes, language):
         attrs += f' data-works="{work_topic}"'
     return (f'<li>{md.renderInline(before)}<button type="button"{attrs}>'
             f'{md.renderInline(phrase)}</button>{md.renderInline(after)}'
-            f'<span class="explanation">{md.renderInline(detail)}</span></li>')
+            f'<span class="explanation">{md.renderInline(detail)}</span>{article}</li>')
 
 
 def outline_parts(source, notes, language):
@@ -178,6 +197,7 @@ def outline_parts(source, notes, language):
     lookup = note_lookup(notes)
     lang_class = f"intro-{language}"
     hello, groups = [], []
+    chat_added = False
     for item in entries(outline):
         text = WIKI.sub("", item_text(item)).strip()
         children = list(entries(item))
@@ -188,8 +208,9 @@ def outline_parts(source, notes, language):
                 if not hello:
                     text = re.sub(r"(?<!\*)\bsong\b(?!\*)", "**song**", text, count=1)
                 greeting = md.renderInline(text)
-                if len(hello) == 1:
-                    greeting = CHAT_WORD[language].sub(
+                # The invitation can follow several lines of introduction.
+                if hello and not chat_added:
+                    greeting, chat_added = CHAT_WORD[language].subn(
                         r'<button type="button" class="chat-trigger" popovertarget="chat-links">\g<0></button>',
                         greeting, count=1)
                 hello.append(f'<li class="{lang_class}">{greeting}</li>')

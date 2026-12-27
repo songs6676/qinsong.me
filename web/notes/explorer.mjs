@@ -47,11 +47,6 @@ export function createExplorer(orderedNotes, noteLink, preview) {
         summary.append(label, count);
         const children = document.createElement("div");
         children.className = "folder-children";
-        if (!folder.count) {
-          const empty = document.createElement("p");
-          empty.className = "no-results";
-          children.append(bilingual(empty, "暂无日记", "No entries yet"));
-        }
         appendChildren(children, folder);
         details.append(summary, children);
         container.append(details);

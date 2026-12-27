@@ -48,12 +48,16 @@
 .graph-captions span {
   position: absolute;
   width: max-content;
-  max-width: calc(100% - 4px);
+  max-width: min(236px, calc(100% - 4px));
   padding: 0 4px;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   background: var(--surface);
+}
+.graph-captions .featured {
+  max-width: min(330px, calc(100% - 72px));
 }
 .quartz-graph-dialog .graph-captions span {
   background: var(--light);

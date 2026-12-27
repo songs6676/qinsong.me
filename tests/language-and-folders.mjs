@@ -32,7 +32,7 @@ assert.equal(noteTree(sample, "shoot").count, 1);
 assert.equal(noteTree(sample, "no such note").folders.size, 0);
 assert.equal(folderName("References"), "参考");
 assert.equal(folderName("Journal"), "日记");
-assert.equal(tree.folders.get("Journal").count, 0);
+assert(!tree.folders.has("Journal"));
 assert(!noteTree(sample, "shoot").folders.has("Journal"));
 const journals = [
   ["first", { category: "Journal", title: "2026-12-01" }],

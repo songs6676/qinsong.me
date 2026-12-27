@@ -29,8 +29,8 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
   graph.replaceChildren(canvas, captions);
   const nodes = layout.nodes.map(point => ({
     point, id:point.id,
-    x:(point.x ?? Math.random()*width)-width/2,
-    y:(point.y ?? Math.random()*height)-height/2
+    x:point.x-width/2,
+    y:point.y-height/2
   }));
   const byId = new Map(nodes.map(n=>[n.id,n]));
   const links = layout.links.map(([a,b])=>({source:byId.get(a.id),target:byId.get(b.id)}));
@@ -39,13 +39,14 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     simulation.force("charge",d3.forceManyBody().strength(-2).distanceMax(48))
       .force("x",d3.forceX(n=>n.point.x-width/2).strength(.12))
       .force("y",d3.forceY(n=>n.point.y-height/2).strength(.12))
-      .force("link",d3.forceLink(links).distance(28).strength(.12))
+      .force("link",d3.forceLink(links).distance(({source:a, target:b}) =>
+        Math.hypot(a.x-b.x, a.y-b.y)).strength(.12))
       .force("collide",d3.forceCollide(n=>n.point.radius+2.2).iterations(2));
   } else {
     simulation.force("charge",d3.forceManyBody().strength(-50))
       .force("center",d3.forceCenter().strength(.3))
-      .force("link",d3.forceLink(links).distance(30))
-      .force("collide",d3.forceCollide(n=>n.point.radius+1).iterations(3));
+      .force("link",d3.forceLink(links).distance(layout.distance))
+      .force("collide",d3.forceCollide(n=>n.point.radius+3).iterations(3));
   }
 
   let hoveredNodeId = null, directoryId = null, category = "";
@@ -69,9 +70,13 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     }
   }
 
-  const labelOrder = [...layout.nodes].sort((a,b)=>b.radius-a.radius).map(point => ({
-    point, label: document.createElement("span"), width: 0
-  }));
+  const hasSelection = layout.nodes.some(n => n.featured);
+  const labelOrder = [...layout.nodes]
+    .sort((a,b)=>b.featured-a.featured || b.radius-a.radius)
+    .map((point, i) => ({
+      point, label: document.createElement("span"),
+      persistent: overview && (hasSelection ? point.featured : i < 3)
+    }));
   // Batch measurements on first use and language changes, never on each drag tick.
   function measureLabels() {
     if (!captions.childElementCount) captions.append(...labelOrder.map(item => item.label));
@@ -79,44 +84,68 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
       if (item.label.textContent === item.point.title) continue;
       item.label.textContent = item.point.title;
       item.label.hidden = false;
+      item.label.classList.toggle("featured", item.point.featured);
       item.width = 0;
     }
-    for (const item of labelOrder) item.width ||= item.label.offsetWidth;
+    for (const item of labelOrder) {
+      if (item.width) continue;
+      item.width = item.label.offsetWidth;
+      item.height = item.label.offsetHeight;
+    }
   }
 
   function labels(focusId) {
     const k = currentTransform.k;
-    captions.hidden = !focusId && k <= 1.55;
+    captions.hidden = !focusId && k <= (overview ? .55 : 1.55);
     if (captions.hidden) return;
-    captions.style.opacity = focusId ? 1 : Math.min(1, k - 1.55);
+    captions.style.opacity = focusId || overview ? 1 : Math.min(1, k - 1.55);
     measureLabels();
     const occupied = [{left:width-64,right:width,top:0,bottom:34}];
-    if (!focusId) {
-      for (const p of layout.nodes) {
-        const r=p.screenRadius+3, x=p.screenX, y=p.screenY;
-        occupied.push({left:x-r,right:x+r,top:y-r,bottom:y+r});
-      }
+    for (const p of layout.nodes) {
+      if (category && p.group.name !== category) continue;
+      const r=p.screenRadius+3, x=p.screenX, y=p.screenY;
+      occupied.push({left:x-r,right:x+r,top:y-r,bottom:y+r});
     }
-    for (const {point:p, label, width:w} of labelOrder) {
+    // On a filtered map label the chosen group, even if it has no selections.
+    // Otherwise start with selected titles and reveal more as the reader zooms.
+    for (const item of labelOrder) {
+      const {point:p, label, width:w, height:h, persistent} = item;
       const focus = p.id === focusId;
-      if (!p.visible || (!focus && (focusId || p.alpha < .5))) {
+      const show = category ? category === p.group.name : persistent || (!focusId && k >= 1.4);
+      if (!p.visible || !(focus || show)) {
         label.hidden = true;
         continue;
       }
-      const left = Math.max(2,Math.min(width-w-2, Math.round(p.screenX-w/2)));
-      const right = left+w, dy=p.screenRadius+15;
-      let placed = false;
-      for (const cy of [p.screenY-dy,p.screenY+dy]) {
-        const top = Math.round(cy-10), bottom = top+20;
+      const center = Math.max(2, Math.min(width-w-2, Math.round(p.screenX-w/2)));
+      const dy=p.screenRadius+(p.featured ? 8 : 5);
+      const above = p.screenY-dy-h, below = p.screenY+dy;
+      const positions = p.screenY < height/2 ? [above,below] : [below,above];
+      if (persistent) positions.push(above-6,below+6);
+      item.bounds = null;
+      for (const y of positions) {
+        const top = Math.round(y), bottom = top+h;
         if (top<0 || bottom>height) continue;
-        if (!focus && occupied.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top)) continue;
-        label.style.left = left+"px";
-        label.style.top = top+"px";
-        placed = true;
-        occupied.push({left,right,top,bottom});
+        const shift = Math.round(w / 4);
+        const left = [center, center-shift, center+shift].find(x =>
+          x >= 2 && x+w <= width-2 &&
+          !occupied.some(b => x<b.right && x+w>b.left && top<b.bottom && bottom>b.top)
+        );
+        if (left === undefined) continue;
+        item.bounds = {left,right:left+w,top,bottom};
+        occupied.push(item.bounds);
         break;
       }
-      label.hidden = !placed;
+      if (focus && !item.bounds) {
+        const top = Math.max(0, Math.min(height-h, Math.round(positions[0])));
+        item.bounds = {left:center,right:center+w,top,bottom:top+h};
+      }
+      label.hidden = !item.bounds;
+      if (item.bounds) {
+        label.style.left = item.bounds.left+"px";
+        label.style.top = item.bounds.top+"px";
+        label.style.opacity = p.alpha;
+        label.style.zIndex = focus ? 1 : 0;
+      }
     }
   }
 
@@ -164,6 +193,13 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
 
   // Share the hit test for hover, drag and tap even on a zoomed graph.
   function pick(x,y) {
+    // A caption can cover a dimmed point when a group is highlighted.
+    if (!captions.hidden) {
+      for (const {point, label, bounds:b} of labelOrder) {
+        if (!label.hidden && b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)
+          return byId.get(point.id);
+      }
+    }
     const px=currentTransform.invertX(x)-width/2;
     const py=currentTransform.invertY(y)-height/2;
     let nearest=null, distance=Infinity;

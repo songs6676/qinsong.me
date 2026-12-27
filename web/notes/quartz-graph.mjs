@@ -2,7 +2,7 @@ import { bilingual, localize, t } from "../language.mjs";
 import { folderName } from "./note-tree.mjs";
 import { bindNoteTitle, noteTitle } from "./article.mjs";
 import { renderGraph } from "../vendor/quartz-graph/render.mjs";
-import { noteNetwork, placeNotes, noteAppearance } from "./note-layout.mjs";
+import { noteNetwork, placeNotes, placeNeighbors, noteAppearance } from "./note-layout.mjs";
 import { startFlight, endFlight } from "./note-lens.mjs";
 
 let library;
@@ -64,7 +64,12 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.group = group.name;
-    bilingual(b, folderName(group.name) + " " + group.count, group.name + " " + group.count);
+    const { name, count, selected } = group;
+    bilingual(
+      b,
+      `${folderName(name)} ${count}` + (selected ? `（含精选 ${selected}）` : ""),
+      `${name} ${count}` + (selected ? ` (incl. ${selected} selected)` : "")
+    );
     b.style.setProperty("--day", group.day);
     b.style.setProperty("--night", group.night);
     b.addEventListener("click", () => highlight(filter === group.name ? "" : group.name));
@@ -84,9 +89,9 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
       id: note.id,
       index: note.index,
       title: noteTitle(siteNotes[note.id]),
-      featured: siteNotes[note.id].featured === true,
+      featured: note.featured,
       group: note.group,
-      ...noteAppearance(note, paper, compact),
+      ...noteAppearance(note, paper, compact, overview),
       visible: true,
     }));
     const lookup = new Map(nodes.map((n) => [n.id, n]));
@@ -95,9 +100,8 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
       if (lookup.has(a.id) && lookup.has(b.id)) links.push([lookup.get(a.id), lookup.get(b.id)]);
     }
     const layout = { nodes, links, overview, line: paper ? "#a4b4c5" : "#526477" };
+    const width = slot.offsetWidth, height = slot.offsetHeight;
     if (overview) {
-      const width = slot.offsetWidth,
-        height = slot.offsetHeight;
       const key = width + "x" + height;
       if (!positions.has(key)) {
         for (const n of nodes) n.order = network.nodes[n.index].order;
@@ -111,10 +115,15 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
       const coords = positions.get(key);
       for (const n of nodes) {
         [n.x, n.y] = coords[n.index];
-        n.screenX = n.x;
-        n.screenY = n.y;
-        n.screenRadius = n.radius;
       }
+    } else {
+      nodes[0].radius += 4;
+      layout.distance = placeNeighbors(nodes, width, height);
+    }
+    for (const n of nodes) {
+      n.screenX = n.x;
+      n.screenY = n.y;
+      n.screenRadius = n.radius;
     }
     return layout;
   }
@@ -250,6 +259,7 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
 
   return {
     edgeCount: network.links.length,
+    hasNeighbors: (id) => byId.get(id)?.neighbors.size > 0,
     prepareIndex() {
       if (local.offsetWidth && local.offsetHeight) layoutFor(local, true);
     },
@@ -286,7 +296,9 @@ export function createQuartzGraph(host, siteNotes, navigate, preview) {
       if (local.layout) startFlight(local, local.layout, false);
     },
     cancelDeparture: endFlight,
-    hide() {
+    hide({ returningHome = false } = {}) {
+      // A quick jump to an unlinked article can interrupt the overview's arrival.
+      if (!returningHome) endFlight();
       current = null;
       if (dialog.open) dialog.close();
       stop(local);

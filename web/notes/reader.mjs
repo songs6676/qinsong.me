@@ -11,6 +11,7 @@ import { noteHref } from "../navigation.mjs";
 export function createReader(view, workbench, collection, currentRoute) {
   const article = view.querySelector("#note-article");
   const graphHost = view.querySelector("#world-graph");
+  const context = view.querySelector(".garden-context");
   const backlinkTitle = view.querySelector(".backlink-title");
   const backlinks = view.querySelector("#backlinks");
   const orderedNotes = Object.entries(workbench).sort((a, b) =>
@@ -132,6 +133,9 @@ export function createReader(view, workbench, collection, currentRoute) {
     else if (!prepared) renderIndex();
 
     showExplorer(id, enteringWorld);
+    // Only the overview needs a graph when there are no links to explore.
+    context.hidden = id !== "index" && !graph.hasNeighbors(id);
+    if (context.hidden) return graph.hide();
     drawBacklinks(id);
     graph.show(id, enter);
   }
