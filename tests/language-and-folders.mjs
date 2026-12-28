@@ -68,6 +68,7 @@ assert.equal(overview.folders.get("Thoughts").count, 1);
 assert.deepEqual(flatten(overview).sort(), ["a", "b", "c"]);
 assert.equal(noteTree(selected, "精选笔记").count, 2);
 assert.equal(noteTree(selected, "selected notes").count, 2);
+assert.equal(noteTree(selected, "Featured").count, 2);
 assert.equal(noteTree(selected, "思想实验").count, 1);
 assert.equal(noteTree(selected, "References").count, 1);
 assert(!noteTree(selected, "其他").folders.has(picks.path));

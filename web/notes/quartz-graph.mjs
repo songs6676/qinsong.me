@@ -1,9 +1,9 @@
-import { bilingual, localize, t } from "../language.mjs";
-import { folderName } from "./note-tree.mjs";
+import { bilingual, localize } from "../language.mjs";
 import { bindNoteTitle, noteTitle } from "./article.mjs";
+import { noteHref } from "../navigation.mjs";
+import { folderName } from "./note-tree.mjs";
 import { renderGraph } from "../vendor/quartz-graph/render.mjs";
-import { noteNetwork, placeNotes, placeNeighbors, noteAppearance } from "./note-layout.mjs";
-import { startFlight, endFlight } from "./note-lens.mjs";
+import { noteAppearance, placeNotes } from "./note-layout.mjs";
 
 let library;
 function loadD3() {
@@ -12,295 +12,188 @@ function loadD3() {
       const script = document.createElement("script");
       script.src = new URL("../vendor/quartz-graph/d3-7.9.0.min.js", import.meta.url);
       script.onload = resolve;
-      script.onerror = (error) => {
+      script.onerror = () => {
         library = null;
-        reject(error);
+        script.remove();
+        reject(new Error("Could not load D3"));
       };
       document.head.append(script);
     });
   return library;
 }
 
-export function createQuartzGraph(host, siteNotes, navigate, preview) {
-  const local = host.querySelector(".quartz-local-graph");
-  const dialog = host.querySelector("dialog");
-  const global = dialog.querySelector(".quartz-global-graph");
-  const expand = host.querySelector(".quartz-graph-expand");
-  const related = host.querySelector(".quartz-graph-links");
-  const reset = host.querySelector(".quartz-graph-reset");
-  const legend = host.querySelector(".graph-legend");
-  const network = noteNetwork(siteNotes);
-  const byId = new Map(network.nodes.map((n) => [n.id, n]));
-  const positions = new Map();
-  // Parse D3 away from the transition, without loading a second renderer.
-  if (window.requestIdleCallback) requestIdleCallback(() => loadD3().catch(() => {}));
-  let current = null,
-    filter = "";
-  let previousSize;
-
-  // The directory can point into the graph without starting a second preview.
-  const directory = document.getElementById("world-explorer");
-  function pointToLink(target) {
-    const link = target?.closest?.('a[href^="#world/"]');
-    const id = link && directory.contains(link) ? decodeURIComponent(link.hash.slice(7)) : null;
-    local.graphCleanup?.focusNote(id);
+// Keep the original note index on a filtered map. Only the visible nodes and
+// the links between them take part in the simulation.
+export function mapLayout(network, selection, notes, slot) {
+  const paper = document.documentElement.dataset.theme === "paper";
+  const compact = slot.offsetWidth < 480;
+  const nodes = selection.map((note, order) => ({
+    id: note.id, index: note.index, order, group: note.group, featured: note.featured,
+    title: noteTitle(notes[note.id]), visible: true,
+    ...noteAppearance(note, paper, compact, true),
+  }));
+  const lookup = new Map(nodes.map(n => [n.id, n]));
+  const links = [];
+  for (const [a, b] of network.links) {
+    if (lookup.has(a.id) && lookup.has(b.id)) links.push([lookup.get(a.id), lookup.get(b.id)]);
   }
-  directory.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse") pointToLink(e.target);
-  });
-  directory.addEventListener("pointerleave", () => pointToLink(null));
-  directory.addEventListener("focusin", (e) => {
-    if (e.target.matches(":focus-visible")) pointToLink(e.target);
-  });
-  directory.addEventListener("focusout", () => pointToLink(null));
-  document.getElementById("note-search").addEventListener("input", () => pointToLink(null));
+  const layout = { nodes, links, overview: true, line: paper ? "#a4b4c5" : "#526477" };
+  placeNotes(layout, slot.offsetWidth, slot.offsetHeight);
+  for (const n of nodes) {
+    n.screenX = n.x;
+    n.screenY = n.y;
+    n.screenRadius = n.radius;
+  }
+  return layout;
+}
+
+export function createQuartzGraph(host, notes, network, preview) {
+  const local = host.querySelector(".quartz-local-graph");
+  const dialog = document.querySelector(".quartz-graph-dialog");
+  const global = dialog.querySelector(".quartz-global-graph");
+  const related = host.querySelector(".quartz-graph-links");
+  const legend = host.querySelector(".graph-legend");
+  let selection = network.nodes;
+  let filter = "";
 
   function highlight(name) {
     filter = name;
-    for (const b of legend.children) b.setAttribute("aria-pressed", String(b.dataset.group === name));
+    for (const b of legend.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.dataset.group === name));
     local.graphCleanup?.highlight(name);
   }
-  for (const group of network.groups) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.group = group.name;
-    const { name, count, selected } = group;
-    bilingual(
-      b,
-      `${folderName(name)} ${count}` + (selected ? `（含精选 ${selected}）` : ""),
-      `${name} ${count}` + (selected ? ` (incl. ${selected} selected)` : "")
-    );
-    b.style.setProperty("--day", group.day);
-    b.style.setProperty("--night", group.night);
-    b.addEventListener("click", () => highlight(filter === group.name ? "" : group.name));
-    legend.append(b);
+
+  function updateLegend() {
+    legend.replaceChildren();
+    for (const group of network.groups) {
+      const count = selection.filter(n => n.group === group).length;
+      if (!count) continue;
+      const b = bilingual(document.createElement("button"),
+        folderName(group.name) + " " + count, group.name + " " + count);
+      b.type = "button";
+      b.dataset.group = group.name;
+      b.style.setProperty("--day", group.day);
+      b.style.setProperty("--night", group.night);
+      b.addEventListener("click", () => highlight(filter === group.name ? "" : group.name));
+      legend.append(b);
+    }
+    const total = local.layout?.links.length ?? 0;
+    legend.append(bilingual(document.createElement("span"),
+      total + " 条连接", total + (total === 1 ? " link" : " links")));
+    highlight("");
   }
-  reset.addEventListener("click", () => {
+
+  host.querySelector(".quartz-graph-reset").addEventListener("click", () => {
     highlight("");
     local.graphCleanup?.reset();
   });
 
-  function layoutFor(slot, overview) {
-    const paper = document.documentElement.dataset.theme === "paper";
-    const compact = matchMedia("(max-width: 690px)").matches;
-    const active = byId.get(current);
-    const members = overview ? network.nodes : [active, ...active.neighbors];
-    const nodes = members.map((note) => ({
-      id: note.id,
-      index: note.index,
-      title: noteTitle(siteNotes[note.id]),
-      featured: note.featured,
-      group: note.group,
-      ...noteAppearance(note, paper, compact, overview),
-      visible: true,
-    }));
-    const lookup = new Map(nodes.map((n) => [n.id, n]));
-    const links = [];
-    for (const [a, b] of network.links) {
-      if (lookup.has(a.id) && lookup.has(b.id)) links.push([lookup.get(a.id), lookup.get(b.id)]);
-    }
-    const layout = { nodes, links, overview, line: paper ? "#a4b4c5" : "#526477" };
-    const width = slot.offsetWidth, height = slot.offsetHeight;
-    if (overview) {
-      const key = width + "x" + height;
-      if (!positions.has(key)) {
-        for (const n of nodes) n.order = network.nodes[n.index].order;
-        placeNotes(layout, width, height);
-        if (positions.size >= 4) positions.delete(positions.keys().next().value);
-        positions.set(
-          key,
-          nodes.map((n) => [n.x, n.y])
-        );
-      }
-      const coords = positions.get(key);
-      for (const n of nodes) {
-        [n.x, n.y] = coords[n.index];
-      }
-    } else {
-      nodes[0].radius += 4;
-      layout.distance = placeNeighbors(nodes, width, height);
-    }
-    for (const n of nodes) {
-      n.screenX = n.x;
-      n.screenY = n.y;
-      n.screenRadius = n.radius;
-    }
-    return layout;
-  }
-
   function stop(slot) {
     slot.graphJob?.abort();
-    slot.graphJob = null;
     slot.graphCleanup?.destroy();
-    slot.graphCleanup = null;
-    slot.layout = null;
+    slot.graphJob = slot.graphCleanup = slot.layout = null;
     slot.replaceChildren();
   }
 
-  // Change captions in place so a language switch keeps dragged nodes and zoom.
   function updateCaptions(slot) {
     if (!slot.layout) return;
-    for (const node of slot.layout.nodes) {
-      node.title = noteTitle(siteNotes[node.id]);
-    }
+    for (const node of slot.layout.nodes) node.title = noteTitle(notes[node.id]);
     slot.graphCleanup?.redraw();
   }
 
-  async function start(slot, enter = false, keepZoom = false) {
-    const previous = keepZoom ? slot.graphCleanup?.transform : null;
+  async function start(slot, keepZoom = false) {
+    const previous = keepZoom && slot.graphCleanup?.transform;
     stop(slot);
-    if (!current || !slot.offsetWidth) return;
-    const overview = slot === global || current === "index";
-    if (slot === local) previousSize = [slot.offsetWidth, slot.offsetHeight];
-    slot.layout = layoutFor(slot, overview);
-    if (enter) startFlight(slot, slot.layout, true);
+    if (!selection.length || !slot.offsetWidth) return;
+    slot.layout = mapLayout(network, selection, notes, slot);
     const job = new AbortController();
     slot.graphJob = job;
-    const slug = current;
     try {
       await loadD3();
       if (job.signal.aborted) return;
-      const cleanup = await renderGraph(slot, {
-        slug,
-        signal: job.signal,
-        layout: slot.layout,
-        preview,
+      slot.graphCleanup = renderGraph(slot, {
+        slug: "index", signal: job.signal, layout: slot.layout, preview,
         navigate(id) {
-          if (!byId.has(id)) return;
+          if (!Object.hasOwn(notes, id)) return;
           if (dialog.open) dialog.close();
-          navigate(id);
+          location.hash = noteHref(id);
         },
       });
-      if (job.signal.aborted) cleanup?.destroy();
-      else {
-        slot.graphCleanup = cleanup;
-        if (previous) cleanup.reset(previous);
-        if (slot === local) cleanup.highlight(filter);
-      }
+      if (previous) slot.graphCleanup.reset(previous);
+      if (slot === local) slot.graphCleanup.highlight(filter);
     } catch (error) {
       if (job.signal.aborted) return;
-      if (slot === local) endFlight();
       console.warn("Quartz graph could not start", error);
-      slot.replaceChildren(
-        bilingual(
-          document.createElement("p"),
-          "当前浏览器无法绘制图谱",
-          "This browser couldn’t draw the graph."
-        )
-      );
+      slot.replaceChildren(bilingual(document.createElement("p"),
+        "当前浏览器无法绘制图谱", "This browser couldn’t draw the graph."));
       if (slot === local) related.classList.add("graph-links-visible");
     }
   }
 
-  function expandGraph() {
-    if (!current || dialog.open) return;
+  function expand() {
+    if (dialog.open || !selection.length) return;
     preview.mount(dialog);
     dialog.showModal();
     start(global);
   }
-
-  expand.addEventListener("click", expandGraph);
+  host.querySelector(".quartz-graph-expand").addEventListener("click", expand);
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
     if (event.target !== dialog) return;
     const box = dialog.getBoundingClientRect();
-    if (
-      event.clientX < box.left ||
-      event.clientX > box.right ||
-      event.clientY < box.top ||
-      event.clientY > box.bottom
-    )
-      dialog.close();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   });
   dialog.addEventListener("close", () => {
-    if (!dialog.open) {
-      preview.mount();
-      stop(global);
-    }
+    if (dialog.open) return;
+    preview.mount();
+    stop(global);
   });
   document.addEventListener("keydown", (event) => {
-    if (
-      current &&
-      event.key.toLowerCase() === "g" &&
-      (event.ctrlKey || event.metaKey) &&
-      !event.shiftKey
-    ) {
-      event.preventDefault();
-      if (dialog.open) dialog.close();
-      else expandGraph();
-    }
+    if (document.body.dataset.view !== "world" || event.key.toLowerCase() !== "g" ||
+        !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+    event.preventDefault();
+    if (dialog.open) dialog.close();
+    else expand();
   });
+
+  for (const slot of [local, global]) {
+    localize(slot, updateCaptions);
+    new ResizeObserver(() => {
+      const chart = slot.graphCleanup;
+      if (chart && slot.offsetWidth &&
+          (slot.offsetWidth !== chart.width || slot.offsetHeight !== chart.height)) start(slot);
+    }).observe(slot);
+  }
   document.documentElement.addEventListener("site-theme-change", () => {
-    if (!current) return;
-    endFlight();
-    start(local, false, true);
-    if (dialog.open) start(global, false, true);
+    if (local.layout) start(local, true);
+    if (dialog.open) start(global, true);
   });
-  new ResizeObserver(() => {
-    if (
-      current &&
-      local.offsetWidth &&
-      (local.offsetWidth !== previousSize?.[0] || local.offsetHeight !== previousSize?.[1])
-    ) {
-      endFlight();
-      start(local);
-    }
-  }).observe(local);
-  new ResizeObserver(() => {
-    if (
-      dialog.open &&
-      global.offsetWidth &&
-      global.graphCleanup &&
-      (global.offsetWidth !== global.graphCleanup.width ||
-        global.offsetHeight !== global.graphCleanup.height)
-    )
-      start(global);
-  }).observe(global);
 
   return {
-    edgeCount: network.links.length,
-    hasNeighbors: (id) => byId.get(id)?.neighbors.size > 0,
-    prepareIndex() {
-      if (local.offsetWidth && local.offsetHeight) layoutFor(local, true);
-    },
-    show(id, enter) {
-      if (dialog.open) dialog.close();
-      pointToLink(null);
-      endFlight();
-      highlight("");
-      const overview = id === "index";
-      legend.hidden = !overview;
-      localize(host, (el) => {
-        el.setAttribute(
-          "aria-label",
-          overview
-            ? t("全部笔记关系图", "Graph of all notes")
-            : t("当前笔记的直接链接图", "Notes linked to this note")
-        );
-        updateCaptions(local);
-        updateCaptions(global);
-      });
-      current = id;
+    warm: () => loadD3().catch(() => {}),
+    show(nodes) {
+      selection = nodes;
+      host.hidden = false;
       related.classList.remove("graph-links-visible");
       related.replaceChildren();
-      for (const note of byId.get(id)?.neighbors ?? []) {
-        const other = note.id;
+      for (const note of nodes) {
         const link = document.createElement("a");
-        link.href = "#world/" + encodeURIComponent(other);
-        bindNoteTitle(link, siteNotes[other]);
+        link.href = noteHref(note.id);
+        bindNoteTitle(link, notes[note.id]);
         related.append(link);
       }
-      start(local, enter);
+      start(local);
+      updateLegend();
     },
-    depart() {
-      if (local.layout) startFlight(local, local.layout, false);
+    capture() {
+      local.graphCleanup?.capture();
+      return { slot: local, layout: local.layout };
     },
-    cancelDeparture: endFlight,
-    hide({ returningHome = false } = {}) {
-      // A quick jump to an unlinked article can interrupt the overview's arrival.
-      if (!returningHome) endFlight();
-      current = null;
+    hide(nodes = network.nodes) {
       if (dialog.open) dialog.close();
+      host.hidden = true;
+      selection = nodes;
       stop(local);
     },
   };

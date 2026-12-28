@@ -59,7 +59,7 @@ export function bindFieldInput(readField, pageObstacles) {
       active.length > 0 &&
       currentView === "about" &&
       !e.target.closest?.(
-        "a, button, input, select, textarea, [contenteditable], summary, .email-contact, #chat-links, .note-preview, .topic-detail, #work-viewer, #work-hint, #theme-picker"
+        "a, button, input, select, textarea, [contenteditable], summary, .email-contact, #chat-links, .note-preview, .topic-detail, #work-viewer, #theme-picker"
       )
     );
   }

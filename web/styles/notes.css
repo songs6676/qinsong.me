@@ -1,4 +1,4 @@
-/* The overview and individual notes share one explorer. */
+/* The overview and reader share the same text column. */
 .eyebrow {
   color: var(--muted);
   font-size: 0.84rem;
@@ -16,17 +16,37 @@
   line-height: 1.8;
 }
 .garden {
-  --tree-column: 13rem;
-  display: grid;
-  grid-template-columns: var(--tree-column) minmax(0, 1fr) minmax(11rem, 14rem);
-  gap: clamp(1.2rem, 3.5vw, 2.8rem);
-  padding-block: clamp(2.5rem, 7vh, 4.5rem) 4.2rem;
+  --side-gap: clamp(2.4rem, 4vw, 4rem);
+  --reading-grid: minmax(0, 1fr) minmax(0, var(--reading-column)) minmax(0, 1fr);
+  padding-block: clamp(2.5rem, 6.5vh, 4.5rem) 4.2rem;
 }
-.garden .explorer,
-.garden .garden-context {
-  position: sticky;
-  top: calc(var(--head) + 1rem);
+.garden:not(.is-index) {
+  display: grid;
+  grid-template-columns: var(--reading-grid);
+}
+.garden.is-index .explorer {
+  display: none;
+}
+#note-article,
+.garden-context {
+  grid-column: 2;
+}
+.garden-context {
   align-self: start;
+  padding-top: 1.35rem;
+  margin-top: 1.8rem;
+  border-top: 1px solid var(--line);
+}
+.explorer,
+.index-tools {
+  position: sticky;
+  top: calc(var(--head) + 1.6rem);
+  width: min(13rem, 100% - var(--side-gap));
+  justify-self: end;
+  margin-right: var(--side-gap);
+  align-self: start;
+  grid-row: 1 / span 2;
+  grid-column: 1;
 }
 .explorer {
   --fold: 220ms cubic-bezier(0.22, 0.7, 0.25, 1);
@@ -141,7 +161,6 @@
 #note-article {
   transform-origin: top left;
   width: 100%;
-  max-width: 42rem;
   min-width: 0;
 }
 .note-body {
@@ -172,6 +191,8 @@
   font-size: 0.9rem;
 }
 #backlinks a {
+  display: inline-block;
+  padding: 0.2rem 0;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   text-decoration-color: #4b4b4b;
@@ -185,7 +206,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (min-width: 691px) {
+@media (min-width: 1141px) {
   .garden .explorer {
     padding-right: 0.5rem;
   }
@@ -196,29 +217,29 @@
     scrollbar-color: var(--line) transparent;
   }
 }
-@media (max-width: 960px) {
-  .garden {
-    grid-template-columns: 10rem minmax(0, 1fr);
-  }
-  .garden .garden-context {
-    position: static;
-    grid-column: 2;
-  }
+#note-article > h1 {
+  transform-origin: top left;
 }
-@media (max-width: 690px) {
-  .garden {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 1.1rem;
-    row-gap: 1.45rem;
+.note-crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 1140px) {
+  .view.garden {
+    width: min(var(--reading-column), 100% - 2.5rem);
+    padding-top: clamp(1.1rem, 4vw, 2.25rem);
   }
-  .garden h1 {
-    font-size: clamp(1.4rem, 5vw, 1.8rem);
+  .garden:not(.is-index) {
+    display: block;
+  }
+  .garden .explorer,
+  .garden .index-tools {
+    position: static;
+    width: 100%;
+    margin-right: 0;
   }
   .garden .explorer {
-    position: static;
-  }
-  .garden .garden-context {
-    grid-column: 1;
+    margin-bottom: 1.3rem;
   }
   #world-explorer {
     font-size: 1rem;
@@ -277,129 +298,11 @@
   }
 }
 
-/* Overview, graph and recent notes. */
-.garden.preparing[hidden] {
-  display: grid !important;
-  visibility: hidden;
-  pointer-events: none;
-  position: fixed;
-  inset: var(--head) 0 auto;
-  contain: layout paint;
-}
-.garden.is-index {
-  grid-template-columns: var(--tree-column) minmax(0, 1fr);
-}
-.is-index .garden-context {
-  display: none;
-}
-.is-index #note-article {
-  max-width: none;
-}
-.world-heading,
-.recent-notes li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-}
-.world-heading {
-  flex-wrap: wrap;
-}
-.world-heading span,
-.recent-notes time,
-.graph-legend {
-  font:
-    0.84rem/1.55 system-ui,
-    sans-serif;
-  color: var(--muted);
-}
-.is-index .note-body {
-  padding-top: 0;
-  margin-top: 0.95rem;
-}
-.is-index .quartz-graph-window {
-  height: clamp(22rem, 46svh, 32rem);
-  border: 0;
-  background: transparent;
-  margin: 0.45rem 0;
-}
-#note-article > h1 {
-  transform-origin: top left;
-}
-.quartz-local-graph.in-flight {
-  opacity: 0;
-  pointer-events: none;
-}
-.quartz-graph-window:has(.quartz-local-graph.in-flight) {
-  background: transparent;
-}
-.graph-legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.15rem 1.35rem;
-  padding-bottom: 1.15rem;
-  border-bottom: 1px solid var(--line);
-}
-.graph-legend button {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.38rem 0;
-  transition: opacity 0.2s;
-}
-.graph-legend button::before {
-  content: "";
-  width: 0.62rem;
-  height: 0.62rem;
-  border-radius: 50%;
-  background: var(--night);
-}
-:root[data-theme="paper"] .graph-legend button::before {
-  background: var(--day);
-}
-.graph-legend button:hover,
-.graph-legend button[aria-pressed="true"] {
-  color: var(--dark);
-}
-.graph-legend:has([aria-pressed="true"]) button[aria-pressed="false"] {
-  opacity: 0.55;
-}
-.note-body ul.recent-notes {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.recent-notes li {
-  padding: 0.4rem 0;
-}
-.recent-notes time {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.recent-notes a:hover,
-.note-crumb a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-@media (max-width: 960px) {
-  .garden.is-index {
-    grid-template-columns: 10rem minmax(0, 1fr);
-  }
-}
 @media (max-width: 690px) {
-  .garden.is-index {
-    grid-template-columns: minmax(0, 1fr);
+  .garden h1 {
+    font-size: clamp(1.4rem, 5vw, 1.8rem);
   }
-  .is-index .quartz-graph-window {
-    height: clamp(19rem, 40svh, 25rem);
-  }
-  .world-heading span,
-  .recent-notes time,
-  .graph-legend {
-    font-size: 0.76rem;
-  }
-  .graph-legend {
-    column-gap: 0.85rem;
+  #backlinks a {
+    padding-block: 0.55rem;
   }
 }

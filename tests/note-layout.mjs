@@ -13,6 +13,23 @@ assert.equal(sample.links.length, 2);
 assert.equal(sample.nodes[0].neighbors.size, 2);
 assert.equal(sample.nodes[3].neighbors.size, 0);
 assert.equal(sample.groups.length, 1);
+// Extract just this subfolder for the overview. A title or a similarly named
+// folder elsewhere must not change a note's category or its links.
+const split = noteNetwork({
+  r: { category: "References/Thought Experiments", related: [] },
+  e: { category: "Thoughts/Thought Experiments", related: ["t"], featured: true },
+  child: { category: "Thoughts/Thought Experiments/More", related: [] },
+  t: { category: "Thoughts", title: "Thought Experiments", related: ["e"] },
+});
+assert.deepEqual(split.groups.map(g => [g.name, g.count]), [
+  ["Thoughts", 1], ["Thought Experiments", 2], ["References", 1],
+]);
+assert.equal(split.groups[1].selected, 1);
+assert.equal(split.links.length, 1);
+assert.equal(split.nodes[1].group, split.groups[1]);
+assert.equal(new Set(split.groups.map(g => g.day)).size, 3);
+assert.equal(new Set(split.groups.map(g => g.night)).size, 3);
+assert(!noteNetwork({ t: { category: "Thoughts", related: [] } }).groups.some(g => g.name === "Thought Experiments"));
 assert(sample.nodes[0].activity < sample.nodes[1].activity);
 const [hub, , , isolated] = sample.nodes;
 assert.deepEqual(noteAppearance(hub, true, false), { tint: hub.group.day, radius: 4 + Math.sqrt(2) });

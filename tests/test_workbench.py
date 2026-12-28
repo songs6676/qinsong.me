@@ -14,6 +14,18 @@ import publish_notes
 
 
 class WorkbenchTest(unittest.TestCase):
+    def test_featured_excerpt_is_drawn_from_the_current_note(self):
+        def excerpt(html, english=False):
+            return publish_notes.featured_excerpt(BeautifulSoup(html, "html.parser"), english)
+
+        lead = "这是现在正文里的第一句话。"
+        line = "一个好的理论可以解释很多现象。"
+        self.assertEqual(excerpt(f"<p>{lead}</p><ul><li><em>{line}</em>还有一句。</li></ul>"), line)
+        self.assertEqual(excerpt(f"<blockquote><p>{line}</p></blockquote><p>{lead}</p>"), lead)
+        self.assertEqual(excerpt("<p>太短。</p><details><p>一个好的理论可以解释很多现象。</p></details>"), "")
+        self.assertEqual(excerpt("<p>A good theory explains a lot. Next sentence.</p>", True),
+                         "A good theory explains a lot.")
+
     def test_brief_is_based_on_visible_text_in_thoughts(self):
         def brief(text, category="Thoughts"):
             return publish_notes.is_brief(category, BeautifulSoup(text, "html.parser"))

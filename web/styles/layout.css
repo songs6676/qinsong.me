@@ -15,6 +15,7 @@
   --line: #383239;
   --accent: #c0a8c2;
   --max: 74rem;
+  --reading-column: 41.25rem;
   --head: 4.4rem;
 }
 * {
@@ -64,7 +65,7 @@ main {
   margin-inline: auto;
 }
 .reading {
-  width: min(650px, calc(100% - 3rem));
+  width: min(var(--reading-column), 100% - 2.5rem);
   padding-block: 50px 5rem;
   font-family: var(--serif);
   line-height: 1.4;

@@ -1,0 +1,331 @@
+/* Keep the heading and body aligned with the article and the About column. */
+#world-index {
+  display: grid;
+  grid-template-columns: var(--reading-grid);
+  grid-template-rows: auto 1fr;
+}
+#world-index > :not(.index-tools) {
+  grid-column: 2;
+  min-width: 0;
+}
+.garden.is-index.enter {
+  --arrival: 0px;
+  animation-delay: 90ms;
+}
+.world-heading,
+.index-search,
+.index-filters button,
+#switch-view,
+#show-search,
+.graph-legend,
+.graph-legend button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.world-heading {
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.world-heading h1 {
+  font-size: clamp(1.5rem, 2.55vw, 2rem);
+}
+#switch-view, #show-search {
+  color: var(--muted);
+  height: 2.75rem;
+  padding: 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+#switch-view:hover, #show-search:hover, #show-search[aria-expanded="true"] {
+  color: var(--accent);
+}
+#switch-view svg {
+  width: 1.32rem;
+  height: 1.32rem;
+}
+.map-mode .map-symbol, #world-index:not(.map-mode) .list-symbol, #show-search {
+  display: none;
+}
+.index-tools {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+.index-search {
+  color: var(--muted);
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.index-search:focus-within {
+  border-color: var(--accent);
+}
+.index-search svg, #show-search svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+}
+#index-search {
+  color: var(--paper-ink, #e8e5e7);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+#index-search::placeholder {
+  color: var(--muted);
+}
+.index-filters button {
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.index-filters button[aria-pressed="true"], .index-filters button:hover {
+  color: var(--accent);
+}
+.index-filters button[aria-pressed="true"] span {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.34em;
+}
+@media (min-width: 1141px) {
+  /* Leave room for "Thought Experiments" without shifting the reading column. */
+  .index-tools:lang(en) {
+    --side-gap: clamp(1.2rem, 100% - 11.75rem, min(4vw, 4rem));
+  }
+  .index-filters button {
+    text-align: start;
+    white-space: normal;
+  }
+  .index-filters button:not(:has(.group-name)) + button:has(.group-name) {
+    border-top: 1px solid var(--line);
+    margin-top: 0.7rem;
+    padding-top: 0.55rem;
+    min-height: 3.1rem;
+  }
+}
+.note-dot, .group-name::before, .graph-legend button::before {
+  display: inline-block;
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 50%;
+  background: var(--night);
+}
+:root[data-theme="paper"] .note-dot,
+:root[data-theme="paper"] .group-name::before,
+:root[data-theme="paper"] .graph-legend button::before {
+  background: var(--day);
+}
+.group-name::before, .graph-legend button::before {
+  content: "";
+  vertical-align: 0.08em;
+}
+.group-name::before {
+  margin-right: 0.55rem;
+}
+
+#note-list h2, .index-filters small, .note-entry time, .graph-legend, #world-index .no-results {
+  font: 0.82rem/1.6 system-ui, sans-serif;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#world-index .no-results {
+  padding-block: 2rem;
+}
+#note-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  letter-spacing: 0.025em;
+  margin: 1.7rem 0 0.65rem;
+}
+#note-list h2:not(:first-child)::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+#note-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.note-entry {
+  display: grid;
+  grid-template-columns: 0.63rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.85rem;
+  padding: 0.63rem 0;
+  font: 1.06rem/1.6 var(--serif);
+}
+.note-title {
+  justify-self: start;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.note-entry.featured {
+  padding-block: 0.82rem 0.95rem;
+}
+.featured .note-title {
+  font-size: 1.18rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.note-entry time {
+  white-space: nowrap;
+}
+.note-excerpt {
+  color: var(--muted);
+  grid-column: 2 / -1;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  margin-top: 0.32rem;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.note-excerpt:empty { display: none; }
+.note-dot {
+  align-self: start;
+  justify-self: center;
+  margin-top: 0.58em;
+  transition: scale 180ms ease;
+}
+.featured .note-dot {
+  width: 0.56rem;
+  height: 0.56rem;
+  margin-top: 0.64em;
+}
+.note-entry:is(:hover, :focus-visible) .note-dot { scale: 1.35; }
+.note-entry:is(:hover, :focus-visible) .note-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+/* Both the list and map can receive the live particles from About. */
+#note-list.in-flight .note-dot, .quartz-local-graph.in-flight {
+  opacity: 0;
+  pointer-events: none;
+}
+.marker-flight {
+  position: fixed;
+  inset: var(--head) 0 0;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+.marker-flight i {
+  position: absolute;
+  margin-top: calc(-1 * var(--head));
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+#world-graph .quartz-graph-window {
+  height: clamp(25rem, 60svh, 37rem);
+  margin: 0.7rem 0;
+  border: 0;
+  background: transparent;
+}
+.graph-legend {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1.3rem;
+}
+.graph-legend button {
+  padding: 0.45rem 0;
+  transition: opacity 0.2s;
+}
+.graph-legend button:hover, .graph-legend button[aria-pressed="true"] {
+  color: var(--dark);
+}
+.graph-legend:has([aria-pressed="true"]) button[aria-pressed="false"] {
+  opacity: 0.55;
+}
+.graph-legend span {
+  padding-left: 1.3rem;
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 1140px) {
+  #world-index { display: block; }
+  .world-heading { padding-bottom: 0.65rem; }
+  .index-tools {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    min-height: 3.45rem;
+  }
+  .index-filters {
+    display: flex;
+    gap: clamp(1rem, 2.1vw, 1.6rem);
+  }
+  .index-filters button { width: auto; min-height: 2.75rem; }
+  .index-search { width: 25%; border: none; }
+  .index-search:focus-within { box-shadow: inset 0 -1px var(--accent); }
+}
+@media (min-width: 741px) and (max-width: 1140px) {
+  .index-filters:lang(en) { gap: 0 0.8rem; flex-wrap: wrap; }
+  .index-filters:lang(en) small { display: none; }
+  .index-search:lang(en) { flex: 0 0 22%; }
+}
+@media (max-width: 740px) {
+  .world-heading { padding-bottom: 0.35rem; }
+  .index-tools {
+    display: grid;
+    min-height: 3rem;
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    gap: 0 0.35rem;
+  }
+  .index-filters {
+    gap: clamp(0.75rem, 4.8vw, 1.65rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .index-filters button {
+    font-size: 0.88rem;
+    flex-shrink: 0;
+  }
+  .index-filters button:focus-visible { outline-offset: -1px; }
+  .index-filters small { display: none; }
+  .group-name::before { margin-right: 0.35rem; width: 0.36rem; height: 0.36rem; }
+  #show-search { display: flex; width: 2.55rem; justify-content: center; }
+  .index-search { display: none; grid-column: 1 / -1; width: 100%; }
+  #index-search { font-size: 1rem; }
+  #show-search[aria-expanded="true"] + .index-search { display: flex; }
+  #note-list h2 { margin: 1.15rem 0 0.42rem; font-size: 0.77rem; }
+  .note-entry { font-size: 1rem; column-gap: 0.62rem; grid-template-columns: 0.5rem minmax(0, 1fr) auto; }
+  .note-entry.featured { padding-block: 0.63rem 0.82rem; }
+  .featured .note-title { font-size: 1.06rem; }
+  .note-excerpt { font-size: 0.9rem; line-height: 1.7; }
+  .note-entry time, .graph-legend { font-size: 0.76rem; }
+  .graph-legend { column-gap: 0.9rem; }
+  .graph-legend span { padding-left: 0.9rem; }
+  #world-graph .quartz-graph-window { height: clamp(19rem, 56svh, 33rem); }
+}
+/* Keep every category in sight on English phones. Search shares the top row. */
+@media (max-width: 590px) {
+  .index-filters:lang(en) {
+    grid-area: 1 / 1 / 2 / -1;
+    flex-wrap: wrap;
+    gap: 0 3.5vw;
+  }
+  .index-filters:lang(en)::after { content: ""; flex-basis: 100%; }
+  .index-filters:lang(en) button:has(.group-name) { order: 1; }
+  #show-search:lang(en) { grid-area: 1 / 2; align-self: start; }
+}
+@media (max-width: 400px) {
+  .index-filters { gap: clamp(0.55rem, 10vw - 1.4rem, 0.85rem); }
+  .index-filters button { font-size: 0.83rem; }
+}
+@media (max-width: 380px) {
+  .group-name:lang(en)::before { display: none; }
+  .index-filters:lang(en) { column-gap: 0.55rem; }
+  .index-filters:lang(en) button { font-size: clamp(0.78rem, 3.9vw, 0.83rem); }
+}

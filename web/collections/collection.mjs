@@ -113,9 +113,8 @@ export function createCollection(notes) {
   const wall = document.getElementById("collection-list");
   const viewer = document.getElementById("work-viewer");
   const scene = viewer.querySelector(".work-scene");
-  const hint = document.getElementById("work-hint");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let current, sequence, timer, owner;
+  let current, sequence, hovered;
   let shelf, flight, pending, turning;
 
   function thumbnail(work) {
@@ -147,12 +146,12 @@ export function createCollection(notes) {
     flight.panel.onfinish = closing ? dismiss : cancelFlight;
   }
 
-  function details(work, large) {
+  function details(work) {
     const copy = element("div", "work-info");
-    const title = element(large ? "h2" : "strong", "work-title", work.title);
-    if (large) title.id = "work-name";
+    const title = element("h2", "work-title", work.title);
+    title.id = "work-name";
     const pair = sequence === works ? bladeRunner : sequence === mindWorks ? brain : null;
-    if (large && pair?.versions.includes(work)) {
+    if (pair?.versions.includes(work)) {
       const formats = element("div", "work-formats");
       for (const [index, version] of pair.versions.entries()) {
         const button = element("button", "work-type", pair.labels[index]);
@@ -177,55 +176,28 @@ export function createCollection(notes) {
     return copy;
   }
 
-  function hideHint() {
-    clearTimeout(timer);
-    if (hint.hidePopover && hint.matches(":popover-open")) hint.hidePopover();
-    owner = null;
+  function clearHover() {
+    hovered?.classList.remove("browsing");
+    hovered = null;
   }
+
   function dismiss() {
-    hideHint();
+    clearHover();
     cancelFlight();
     pending = shelf = turning = null;
     viewer.removeAttribute("data-closing");
     if (viewer.open) viewer.close();
   }
-  function leaveHint() {
-    clearTimeout(timer);
-    timer = setTimeout(hideHint, 170);
-  }
-  function showHint(button, work) {
-    hideHint();
-    timer = setTimeout(() => {
-      if (!button.matches(":hover") || viewer.open) return;
-      owner = button;
-      hint.replaceChildren(details(work, false));
-      hint.showPopover();
-      const r = button.getBoundingClientRect(),
-        w = hint.offsetWidth,
-        h = hint.offsetHeight;
-      const left = r.right + w + 16 < innerWidth ? r.right + 8 : r.left - w - 8;
-      hint.style.left = Math.max(8, Math.min(innerWidth - w - 8, left)) + "px";
-      hint.style.top =
-        Math.max(
-          document.querySelector(".top").offsetHeight + 6,
-          Math.min(innerHeight - h - 10, r.top + (r.height - h) / 2)
-        ) + "px";
-    }, 280);
-  }
-  hint.onpointerenter = () => clearTimeout(timer);
-  hint.onpointerleave = leaveHint;
-  window.addEventListener("scroll", hideHint, { passive: true });
-  window.addEventListener("resize", hideHint);
   window.addEventListener("site-view-change", dismiss);
+  window.addEventListener("scroll", clearHover, { passive: true });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && owner) hideHint();
+    if (event.key === "Escape") clearHover();
   });
-  document.getElementById("language-toggle").addEventListener("click", hideHint);
 
   function display(work, frame, direction = 0) {
     const restoreFocus = scene.contains(document.activeElement);
     current = work;
-    const info = details(work, true);
+    const info = details(work);
     if (direction && !reduced.matches) turning = changeCover(scene, frame, info, direction);
     else scene.replaceChildren(frame, info);
     // Replacing the focused version button would send the next arrow key to the page.
@@ -262,7 +234,7 @@ export function createCollection(notes) {
     display(work, frame, direction);
   }
   function open(work, items, button) {
-    hideHint();
+    clearHover();
     shelf = button.closest("#favourites-list, #collection-list, .topic-works, .mentioned-works");
     sequence = items;
     display(work, artwork(work, "full"));
@@ -321,18 +293,18 @@ export function createCollection(notes) {
       label.textContent = title[index];
       caption.append(label);
     }
-    button.append(art, caption);
+    const credit = element("span", "tile-credit", stacked ? bladeRunner.credit : work.credit);
+    button.append(art, caption, credit);
     button.onclick = () => open(work, onHome ? featured : works, button);
-    button.onpointerenter = (e) => {
-      if (
-        e.pointerType === "mouse" &&
-        hint.showPopover &&
-        innerWidth > 690 &&
-        !document.documentElement.classList.contains("moving-covers")
-      )
-        showHint(button, stacked ? { ...work, title, credit: bladeRunner.credit } : work);
+    // A new shelf may appear under a motionless cursor. Wait for real movement.
+    button.onpointermove = event => {
+      if (hovered === button || event.pointerType !== "mouse" || viewer.open ||
+          document.documentElement.classList.contains("moving-covers")) return;
+      clearHover();
+      hovered = button;
+      button.classList.add("browsing");
     };
-    button.onpointerleave = leaveHint;
+    button.onpointerleave = clearHover;
     li.append(button);
     return li;
   }

@@ -3,7 +3,7 @@ import { localize, t, dateText } from "../language.mjs";
 import { bindNoteTitle, loadWorkbenchNote, renderNotePreview } from "./article.mjs";
 
 const NOTE_LINK =
-  ':is(#world-explorer, #note-article, #backlinks) a[href^="#world/"]:not([aria-current="page"])';
+  ':is(#world-explorer, #note-list, #note-article, #backlinks) a[href^="#world/"]:not([aria-current="page"])';
 const EDGE = 12;
 const GAP = 10;
 
@@ -81,6 +81,18 @@ export function createNotePreview(scope, panel, notes) {
     const header = panel.closest("dialog")
       ? 0
       : document.querySelector(".top").getBoundingClientRect().bottom;
+    // On a wide screen the empty margin can hold the preview without
+    // covering the next titles. Keep the full row as a bridge to the card.
+    const space = document.documentElement.clientWidth - rect.right - EDGE - GAP;
+    const beside = anchor.classList.contains("note-entry") && space >= 320;
+    panel.style.maxWidth = beside ? space + "px" : "";
+    if (beside) {
+      panel.style.setProperty("--preview-room", innerHeight - header - 2 * EDGE + "px");
+      const bottomLimit = innerHeight - EDGE - panel.offsetHeight;
+      panel.style.top = Math.max(header + EDGE, Math.min(rect.top, bottomLimit)) + "px";
+      panel.style.left = rect.right + GAP + "px";
+      return;
+    }
     const roomAbove = source.top - header - EDGE - GAP;
     const roomBelow = innerHeight - source.bottom - EDGE - GAP;
     above = roomBelow < 320 && roomAbove > roomBelow;
@@ -207,8 +219,11 @@ export function createNotePreview(scope, panel, notes) {
   // Closing a preview or rebuilding the tree can put a new link under a still
   // pointer. Only start another hover preview when the reader actually moves.
   scope.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse" && !panel.contains(event.target))
-      start(event.target.closest(NOTE_LINK), 280);
+    if (event.pointerType !== "mouse" || panel.contains(event.target)) return;
+    const link = event.target.closest(NOTE_LINK);
+    if (link?.classList.contains("note-entry")) {
+      if (event.target.closest(".note-title, .note-dot") || link === anchor) start(link, 420);
+    } else start(link, 280);
   });
   scope.addEventListener("pointerout", (event) => {
     if (event.target.closest(NOTE_LINK) && !anchor?.contains(event.target)) nextTarget = null;

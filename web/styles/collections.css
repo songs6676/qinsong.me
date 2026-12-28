@@ -74,6 +74,7 @@
   gap: 1.7rem 1.25rem;
 }
 .work-button {
+  position: relative;
   display: block;
   padding: 0;
   text-align: left;
@@ -115,11 +116,11 @@
   visibility: hidden;
 }
 @media (hover: hover) {
-  .work-button:hover > :is(.work-art, .work-pair) {
+  .work-button.browsing > :is(.work-art, .work-pair) {
     transform: translateY(-5px);
   }
 }
-.work-button:is(:hover, :focus-visible) .work-caption {
+.work-button:is(.browsing, :focus-visible) .work-caption {
   color: var(--accent);
 }
 #collection-view {
@@ -163,7 +164,6 @@
   height: 1px;
   background: var(--line);
 }
-#work-hint,
 #work-viewer {
   color: inherit;
   background: var(--surface);
@@ -171,14 +171,26 @@
   border-radius: 0.48rem;
   box-shadow: 0 0.6rem 2rem #0002;
 }
-#work-hint {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 0.9rem 1.1rem;
-  width: max-content;
-  max-width: min(16rem, 100vw - 1rem);
-  font: 1rem/1.45 var(--serif);
+.tile-credit {
+  display: block;
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  inset-inline: 0;
+  text-align: center;
+  font: 0.78rem/1.45 system-ui, sans-serif;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-0.2rem);
+  transition: opacity 150ms ease, transform 180ms ease;
+}
+.work-button:is(.browsing, :focus-visible) .tile-credit {
+  opacity: 1;
+  transform: none;
+  transition-delay: 120ms;
 }
 .work-info {
   display: grid;
@@ -456,7 +468,7 @@ html:has(#work-viewer[open]) {
   #collection-view {
     padding-top: 0.75rem;
   }
-  #work-hint {
+  .tile-credit {
     display: none;
   }
   .viewer-inner {

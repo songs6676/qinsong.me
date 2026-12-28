@@ -14,6 +14,8 @@ for (const [id, note] of Object.entries(notes)) {
   files.add(filename);
   const page = JSON.parse(readFileSync(new URL("pages/" + filename, root), "utf8"));
   assert.equal(Boolean(note.titleEn), Boolean(page.htmlEn), id);
+  if (note.excerpt || note.excerptEn) assert.equal(note.featured, true, id);
+  if (note.excerptEn) assert(page.htmlEn, id);
   if (page.htmlEn) {
     const links = (html) => html.match(/(?:href|src)="[^"]*"/g) ?? [];
     assert.deepEqual(links(page.htmlEn), links(page.html), id);

@@ -5,6 +5,7 @@ import { drawFeaturedRing } from "../vendor/quartz-graph/render.mjs";
 let flight;
 export const inFlight = () => Boolean(flight);
 export function endFlight() {
+  flight?.reveal?.cancel();
   flight?.slot.classList.remove("in-flight");
   flight = null;
 }
@@ -32,6 +33,12 @@ export function startFlight(slot, layout, arriving) {
     time: performance.now(),
   };
   slot.classList.add("in-flight");
+  // Let the unassigned home particles clear before revealing the titles.
+  if (layout.list && arriving && !progress) {
+    flight.reveal = slot.animate?.({ opacity: [0, 1] }, {
+      delay: 220, duration: 290, fill: "backwards", easing: "ease-out",
+    });
+  }
   canvas.dispatchEvent?.(new Event("graph-flight"));
 }
 
@@ -42,7 +49,7 @@ export function prepareFlight(ctx, canvas, particles, mix, units, still) {
   const duration = 820 * (arriving ? 1 - from : from);
   const elapsed = performance.now() - time;
   const t = Math.min(1, elapsed / Math.max(1, duration));
-  if (t === 1 && (!arriving || slot.graphCleanup || elapsed > 2200)) return endFlight();
+  if (t === 1 && (!arriving || layout.list || slot.graphCleanup || elapsed > 2200)) return endFlight();
   const k = (flight.progress = from + ((arriving ? 1 : 0) - from) * t * t * (3 - 2 * t));
   if (arriving) slot.graphCleanup?.capture?.();
   const box = arriving ? slot.getBoundingClientRect() : flight.box;

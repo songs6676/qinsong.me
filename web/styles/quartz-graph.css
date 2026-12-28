@@ -93,6 +93,7 @@
   opacity: 1;
 }
 .quartz-graph-dialog {
+  position: fixed;
   width: min(80vw, 80rem);
   height: 80vh;
   max-width: 90vw;

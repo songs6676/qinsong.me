@@ -95,24 +95,20 @@ html.field-cursor .favourite-cover {
   margin: 0;
   padding: 0;
 }
-#about-hello > li,
-#about-topics > h2,
 #about-topics > ul > li {
   position: relative;
   padding-inline-start: var(--indent);
 }
-#about-hello > li::before,
-#about-topics > h2::before,
 #about-topics > ul > li::before {
   content: "";
   position: absolute;
-  left: calc(var(--indent) / 2 - 0.24rem);
+  left: calc(var(--indent) / 2 - 0.3rem);
   top: 0.5lh;
   transform: translateY(-50%);
-  width: 0.38rem;
-  height: 0.38rem;
+  width: 0.32rem;
+  height: 0.32rem;
   border-radius: 50%;
-  background: var(--ink);
+  background: currentColor;
 }
 #about-hello > li + li:not(.intro-zh + .intro-en) {
   margin-top: 0.32rem;
@@ -138,16 +134,6 @@ html.field-cursor .favourite-cover {
 #about-topics > h2:first-child,
 #about-topics > .intro-zh + h2.intro-en {
   margin-top: 0;
-}
-#about-topics > ul {
-  padding-inline-start: var(--indent);
-}
-#about-topics > ul > li::before {
-  box-sizing: border-box;
-  width: 0.44rem;
-  height: 0.44rem;
-  border: 1px solid currentColor;
-  background: transparent;
 }
 #about-topics > ul > li + li {
   margin-top: 0.45rem;

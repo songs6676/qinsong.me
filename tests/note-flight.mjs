@@ -104,6 +104,15 @@ assert.equal(draw(), undefined);
 assert(!hidden);
 assert.deepEqual(particles, baseline);
 
+// List markers are already measured. They should never wait for a D3 canvas.
+startFlight({ ...slot, graphCleanup: null }, { ...layout, list: true }, true);
+now += 410;
+assert.equal(draw().amount, 0.5);
+now += 410;
+assert.equal(draw(), undefined);
+assert(!hidden);
+assert.deepEqual(particles, baseline);
+
 canvas.classList.add("paused");
 startFlight(slot, layout, true);
 assert.equal(draw(), undefined);

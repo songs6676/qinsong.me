@@ -111,7 +111,7 @@ export function renderGraph(graph, { slug, navigate, signal, layout, preview }) 
     for (const item of labelOrder) {
       const {point:p, label, width:w, height:h, persistent} = item;
       const focus = p.id === focusId;
-      const show = category ? category === p.group.name : persistent || (!focusId && k >= 1.4);
+      const show = category ? category === p.group.name : persistent || (overview && k >= .9);
       if (!p.visible || !(focus || show)) {
         label.hidden = true;
         continue;

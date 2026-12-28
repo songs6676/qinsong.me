@@ -18,11 +18,22 @@ ABOUT_SOURCES = {
 
 # Inline highlights can open effects even when no note is linked.
 TOPICS = (
+    "Develop my own system for understanding the world",
+    "Understand and create intelligence",
+    "Build my own computer from scratch",
     "objective", "subjective consciousness", "emergence",
     "Do what you enjoy", "Abstraction and encapsulation", "First-principles thinking",
     "Meditation", "Being content with and grateful for what we have",
     "Sports & exercise", "Simplicity & clarity",
 )
+TOPIC_LINKS = {
+    "develop my own system for understanding the world": "thoughts/学习的方法",
+    "understand and create intelligence": "thoughts/智能和意识",
+    "build my own computer from scratch": "thoughts/ai-对于计算机抽象层级与计算架构的重构",
+    "subjective consciousness": "thoughts/自由意志、感觉与意识",
+    "emergence": "thoughts/自然选择、演化与涌现",
+    "being content with and grateful for what we have": "thoughts/关于快乐、幸福和欲望",
+}
 ALIASES = {
     "objectively": "objective",
     "the world exists independently of us": "objective",
@@ -32,6 +43,9 @@ ALIASES = {
     "simplicity and clarity": "simplicity & clarity",
 }
 ZH_TERMS = {
+    "构建一套我真正相信的知识体系": "develop my own system for understanding the world",
+    "理解并创造智能": "understand and create intelligence",
+    "从最底层搭建自己的计算机": "build my own computer from scratch",
     "客观存在": "objective",
     "主观意识": "subjective consciousness",
     "涌现": "emergence",
@@ -153,6 +167,8 @@ def render_topic(item, md, lookup, notes, language):
         phrase = match[1] if match.re == BOLD else match[0]
     key = ZH_TERMS.get(phrase, phrase.casefold())
     key = ALIASES.get(key, key)
+    if not targets:
+        targets.append(TOPIC_LINKS.get(key))
     links = list(dict.fromkeys(slug for slug in targets if slug in notes))
     work_topic = WORK_TOPICS.get(key)
     # The work key identifies the card, but these two beliefs are complete claims.

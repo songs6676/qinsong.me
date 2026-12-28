@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./styles/paper.css">
   <link rel="stylesheet" href="./styles/about.css">
   <link rel="stylesheet" href="./styles/notes.css">
+  <link rel="stylesheet" href="./styles/overview.css">
   <link rel="stylesheet" href="./styles/quartz-graph.css">
   <link rel="stylesheet" href="./styles/article.css">
   <link rel="stylesheet" href="./styles/collections.css">
@@ -196,10 +197,41 @@
         </div>
       </div>
     </aside>
-    <article id="note-article" aria-live="polite"></article>
-    <aside class="garden-context">
-      <h2 class="eyebrow" data-en="Graph View">关系图</h2>
-      <div id="world-graph" class="quartz-graph" role="group" aria-label="当前笔记的直接链接图">
+    <section id="world-index" aria-labelledby="world-heading" hidden>
+      <div class="world-heading">
+        <h1 id="world-heading" data-en="The world I see">我眼中的世界</h1>
+        <button id="switch-view" type="button" aria-controls="note-list world-graph">
+          <svg class="map-symbol" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4 7 17 4 13 18 4 7M13 18 21 13" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            <circle cx="4" cy="7" r="2.4"/><circle cx="17" cy="4" r="2.3"/>
+            <circle cx="13" cy="18" r="2.7"/><circle cx="21" cy="13" r="2"/>
+          </svg>
+          <svg class="list-symbol" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5H22M8 12H22M8 19H22" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="3" cy="5" r="1.75"/><circle cx="3" cy="12" r="1.75"/><circle cx="3" cy="19" r="1.75"/>
+          </svg>
+          <span></span>
+        </button>
+      </div>
+      <aside class="index-tools">
+        <div class="index-filters" role="group" aria-label="筛选笔记" data-en-label="Filter notes"></div>
+        <button id="show-search" aria-label="搜索笔记" data-en-label="Search notes" aria-expanded="false"
+          aria-controls="index-search" type="button">
+          <svg viewBox="0 0 20 20" stroke-width="1.6" stroke="currentColor" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/>
+          </svg>
+        </button>
+        <label class="index-search">
+          <svg viewBox="0 0 20 20" stroke-width="1.6" stroke="currentColor" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/>
+          </svg>
+          <input id="index-search" type="search" autocomplete="off" placeholder="搜索笔记"
+            aria-label="搜索笔记" data-en-label="Search notes">
+        </label>
+      </aside>
+      <div id="note-list"></div>
+      <p class="no-results" role="status" data-en="No matching notes" hidden>没有匹配的笔记</p>
+      <div id="world-graph" class="quartz-graph" role="group" aria-label="笔记关系图" data-en-label="Note graph" hidden>
         <div class="quartz-graph-window">
           <div class="quartz-local-graph"></div>
           <button class="quartz-graph-reset" type="button" aria-label="复位图谱"
@@ -214,20 +246,22 @@
           </button>
           <nav class="quartz-graph-links" aria-label="图谱中的相关笔记" data-en-label="Related notes in graph"></nav>
         </div>
-        <div class="graph-legend" role="group" aria-label="按目录高亮" data-en-label="Highlight by folder" hidden></div>
-        <dialog class="quartz-graph-dialog" aria-label="全局图谱" data-en-label="Global graph">
-          <div class="quartz-global-graph"></div>
-          <button class="quartz-graph-close" type="button" aria-label="关闭全局图谱" data-en-label="Close global graph">×</button>
-        </dialog>
+        <div class="graph-legend" aria-live="polite"></div>
       </div>
-      <h2 class="eyebrow backlink-title" data-en="Backlinks">反向链接</h2>
+    </section>
+    <article id="note-article" aria-live="polite" hidden></article>
+    <aside class="garden-context" hidden>
+      <h2 class="eyebrow backlink-title" data-en="Linked from">提到这篇的笔记</h2>
       <ul id="backlinks"></ul>
     </aside>
+    <dialog class="quartz-graph-dialog quartz-graph" aria-label="全局图谱" data-en-label="Global graph">
+      <div class="quartz-global-graph"></div>
+      <button class="quartz-graph-close" type="button" aria-label="关闭全局图谱" data-en-label="Close global graph">×</button>
+    </dialog>
   </section>
 </main>
 
 <!-- In-page previews open on demand. -->
-<aside id="work-hint" popover="manual"></aside>
 <dialog id="work-viewer" aria-labelledby="work-name">
   <div class="viewer-inner">
     <button class="work-close" type="button" aria-label="关闭" data-en-label="Close" autofocus>×</button>

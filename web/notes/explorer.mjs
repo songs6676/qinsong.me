@@ -74,15 +74,12 @@ export function createExplorer(orderedNotes, noteLink, preview) {
     }
   }
 
-  return function showExplorer(id, enteringWorld) {
+  return function showExplorer(id, clearSearch) {
     currentId = id;
-    // Mobile expands the explorer only on the overview. Desktop keeps it open.
-    toggle.setAttribute("aria-expanded", String(id === "index"));
-    if (enteringWorld) search.value = "";
-    // Finish collapsing before a new folder path can make the panel taller.
-    const closing =
-      id !== "index" &&
-      panel.getAnimations().find((motion) => motion.transitionProperty === "grid-template-rows");
+    toggle.setAttribute("aria-expanded", "false");
+    if (clearSearch) search.value = "";
+    // Finish folding the old path before inserting a potentially taller tree.
+    const closing = panel.getAnimations().find((motion) => motion.transitionProperty === "grid-template-rows");
     if (!closing) return drawExplorer();
     closing.onfinish = closing.oncancel = () => {
       if (currentId === id) drawExplorer();

@@ -249,6 +249,32 @@ def is_brief(category, body):
     return 0 < length <= 140
 
 
+# Only select a sentence that still exists in the rendered note. These short
+# beginnings preserve the chosen lines when paragraphs move.
+EXCERPT_STARTS = (
+    "但现在有了 AI", "Now that we have AI",
+    "一个好的理论", "A good theory",
+    "由智能和意识怎样产生", "Wondering how intelligence and consciousness",
+)
+
+
+def featured_excerpt(body, english=False):
+    limit = 165 if english else 75
+    first = ""
+    for paragraph in body.select("p, li"):
+        if paragraph.find_parent(["blockquote", "details", "table"]) or paragraph.find(["p", "ul", "ol"]):
+            continue
+        text = " ".join(paragraph.get_text().split())
+        for sentence in re.split(r"(?<=[。！？])\s*|(?<=[.!?])\s+", text):
+            if not 10 <= len(sentence) <= limit:
+                continue
+            if sentence.startswith(EXCERPT_STARTS):
+                return sentence
+            if not first:
+                first = sentence
+    return first
+
+
 def export(source_files, attachments, generated, started):
     old_history = json.loads(HISTORY.read_text(encoding="utf-8")) if HISTORY.exists() else None
     previous = old_history["notes"] if old_history else {}
@@ -305,6 +331,10 @@ def export(source_files, attachments, generated, started):
             public[slug]["titleEn"] = translations[slug]["title"]
         if featured:
             public[slug]["featured"] = True
+            if excerpt := featured_excerpt(body):
+                public[slug]["excerpt"] = excerpt
+            if translated and (excerpt := featured_excerpt(BeautifulSoup(translated, "html.parser"), english=True)):
+                public[slug]["excerptEn"] = excerpt
         if is_brief(category, body):
             public[slug]["brief"] = True
     for name, data in assets.items():

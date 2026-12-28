@@ -18,7 +18,8 @@ let reader;
 
 // Use the same translated heading for the page, history and browser tab.
 function updateTitle() {
-  const title = qs("h1", views[active.page])?.textContent.trim();
+  const selector = active.page === "world" && active.id !== "index" ? "#note-article h1" : "h1";
+  const title = qs(selector, views[active.page])?.textContent.trim();
   document.title = title ? title + " · Song" : "Song";
 }
 window.addEventListener("site-language-change", updateTitle);
@@ -118,14 +119,13 @@ function cancelTransition() {
   }
   if (departure) {
     departure.cancel();
-    reader?.graph.cancelDeparture();
-    views.world.classList.remove("preparing");
+    reader?.overview.cancelMotion();
   }
   departure = null;
 }
 
 function switchPage(old, next) {
-  if (old.page === "world") reader.graph.depart();
+  if (old.page === "world") reader.overview.swarm(false);
   else if (next.id !== "index") next.origin = topicOrigin(next.id);
   const shift = next.page === "world" ? -12 : 12;
   const out = views[old.page].animate(
@@ -133,7 +133,6 @@ function switchPage(old, next) {
     { duration: 100, easing: "ease-in", fill: "forwards" }
   );
   departure = out;
-  if (next.page === "world" && next.id === "index") prepareIndex(out, next);
   out.onfinish = () => {
     if (departure !== out) return;
     departure = null;
@@ -145,14 +144,14 @@ function switchPage(old, next) {
 // Update the active view, explorer and graph before the particle canvas measures the layout.
 function showView(next, { enter = false, first = false, request } = {}) {
   const changed = active.page !== next.page;
-  if (active.page === "world" && changed) reader.graph.hide({ returningHome: next.page === "about" });
+  if (active.page === "world" && changed) reader.overview.hide(next.page === "about");
   active = next;
   document.body.dataset.view = active.page;
   for (const [key, el] of Object.entries(views)) {
     el.hidden = key !== active.page;
     el.classList.toggle("enter", enter && !el.hidden && !next.origin);
   }
-  if (active.page === "world") reader.show(next, { enteringWorld: changed, enter, request });
+  const top = active.page === "world" ? reader.show(next, { enteringWorld: changed, request }) : 0;
   updateTitle();
   if (next.restore != null) {
     window.scrollBy(0, shelf.getBoundingClientRect().top - next.restore);
@@ -160,28 +159,11 @@ function showView(next, { enter = false, first = false, request } = {}) {
     window.scrollBy(0, topics.getBoundingClientRect().top - innerHeight * 0.32);
   } else if (active.page === "about" && active.id) {
     shelf.scrollIntoView({ block: "start" });
-  } else if (!first) window.scrollTo(0, 0);
+  } else if (!first) window.scrollTo(0, top);
+  if (enter && active.page === "world" && active.id === "index") reader.overview.swarm(true);
   clipArticle();
   if (next.origin) arriveFromTopic(next.origin);
   window.dispatchEvent(new Event("site-view-change"));
-}
-
-// Prepare the overview across frames as About fades out. Stop if another navigation takes over.
-function prepareIndex(out, next) {
-  const stages = [
-    () => views.world.classList.add("preparing", "is-index"),
-    () => {
-      reader.renderIndex();
-      next.prepared = true;
-    },
-    () => reader.graph.prepareIndex(),
-  ];
-  function advance() {
-    if (departure !== out) return;
-    stages.shift()();
-    if (stages.length) requestAnimationFrame(advance);
-  }
-  requestAnimationFrame(advance);
 }
 
 // Capture the preview title’s position so it can move into place as the article heading.
@@ -262,7 +244,8 @@ function changeNote(next) {
   const request = next.id === "index" ? null : loadWorkbenchNote(workbench[next.id], signal);
   function fade() {
     if (signal.aborted) return;
-    const panels = [noteArticle, qs(".garden-context")];
+    const panels = next.id === "index" || active.id === "index"
+      ? [views.world] : [noteArticle, qs(".garden-context")];
     const outgoing = panels.map((el) =>
       el.animate(
         { opacity: [getComputedStyle(el).opacity, 0] },

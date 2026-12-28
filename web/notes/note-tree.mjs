@@ -16,6 +16,15 @@ const labels = new Map(
 );
 export const folderName = (name) => labels.get(name) ?? name;
 
+// The index and the article directory search exactly the same public fields.
+export function matchesNote(note, term) {
+  if (!term) return true;
+  const path = note.category.split("/").map(folderName).join("/");
+  const fields = [note.title, note.titleEn, note.category, path];
+  if (note.featured) fields.push(SELECTED, folderName(SELECTED), "Featured");
+  return fields.join(" ").toLowerCase().includes(term);
+}
+
 // The exported category is a path. Intermediate folders may have no files of their own.
 export function noteTree(entries, query, activeId) {
   const term = query.trim().toLowerCase();
@@ -25,12 +34,7 @@ export function noteTree(entries, query, activeId) {
   for (const [id, note] of entries) {
     const category = note.category === "." ? "" : note.category;
     const featured = note.featured === true;
-    // The shortcut changes only the explorer path. Keep the original category searchable.
-    if (term) {
-      const fields = [note.title, note.titleEn, category, category.split("/").map(folderName).join("/")];
-      if (featured) fields.push(SELECTED, folderName(SELECTED));
-      if (!fields.join(" ").toLowerCase().includes(term)) continue;
-    }
+    if (!matchesNote(note, term)) continue;
     let parent = root;
     root.count++;
     const path = featured ? [SELECTED] : category.split("/").filter(Boolean);

@@ -1,0 +1,226 @@
+import { bilingual, localize, t } from "../language.mjs";
+import { noteHref } from "../navigation.mjs";
+import { bindNoteTitle } from "./article.mjs";
+import { folderName, matchesNote } from "./note-tree.mjs";
+import { noteNetwork } from "./note-layout.mjs";
+import { startFlight, endFlight } from "./note-lens.mjs";
+import { listGeometry, moveMarkers, screenPoints } from "./index-motion.mjs";
+import { createQuartzGraph } from "./quartz-graph.mjs";
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+});
+const monthFormat = new Intl.DateTimeFormat("en", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "long",
+});
+
+function setColor(element, group) {
+  element.style.setProperty("--day", group.day);
+  element.style.setProperty("--night", group.night);
+}
+
+function entry(node, note, day) {
+  const row = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = noteHref(node.id);
+  link.className = node.featured ? "note-entry featured" : "note-entry";
+  const dot = document.createElement("span");
+  dot.className = "note-dot";
+  dot.setAttribute("aria-hidden", "true");
+  setColor(dot, node.group);
+  const title = document.createElement("span");
+  title.className = "note-title";
+  bindNoteTitle(title, note);
+  const time = bilingual(document.createElement("time"), day + " 日", String(day));
+  time.dateTime = note.modified;
+  link.append(dot, title, time);
+  if (node.featured && (note.excerpt || note.excerptEn)) {
+    const quote = bilingual(document.createElement("span"), note.excerpt || "", note.excerptEn || "");
+    quote.className = "note-excerpt";
+    link.append(quote);
+  }
+  row.append(link);
+  return row;
+}
+
+function renderList(list, selection, notes) {
+  const fragment = document.createDocumentFragment();
+  let previous, group;
+  for (const node of selection) {
+    const date = new Date(node.modified);
+    const { year, month, day } = Object.fromEntries(
+      dayFormat.formatToParts(date).map(part => [part.type, part.value])
+    );
+    if (previous !== year + month) {
+      previous = year + month;
+      const heading = bilingual(document.createElement("h2"),
+        year + " 年 " + Number(month) + " 月", monthFormat.format(date));
+      group = document.createElement("ul");
+      fragment.append(heading, group);
+    }
+    group.append(entry(node, notes[node.id], Number(day)));
+  }
+  list.replaceChildren(fragment);
+}
+
+export function createOverview(root, notes, preview) {
+  const list = root.querySelector("#note-list");
+  const map = root.querySelector("#world-graph");
+  const empty = root.querySelector(".no-results");
+  const search = root.querySelector("#index-search");
+  const searchButton = root.querySelector("#show-search");
+  const toggle = root.querySelector("#switch-view");
+  const filters = root.querySelector(".index-filters");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const network = noteNetwork(notes);
+  const graph = createQuartzGraph(map, notes, network, preview);
+  const ordered = [...network.nodes].sort((a, b) => b.modified - a.modified);
+  let selection = ordered, selected = 0, mapOpen = false;
+  let listTop = 0, restoreTop = 0, stopMotion, leaving;
+
+  const options = [
+    { zh: "全部", en: "All", match: () => true },
+    { zh: "精选", en: "Featured", match: n => n.featured },
+    ...network.groups.map(group => ({
+      zh: folderName(group.name), en: group.name, group, match: n => n.group === group,
+    })),
+  ].filter((option, i) => i === 0 || ordered.some(option.match));
+
+  for (const [i, option] of options.entries()) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const count = document.createElement("small");
+    count.textContent = ordered.filter(option.match).length;
+    const label = bilingual(document.createElement("span"), option.zh, option.en);
+    if (option.group) {
+      label.className = "group-name";
+      setColor(label, option.group);
+    }
+    button.append(label, count);
+    button.addEventListener("click", () => {
+      selected = i;
+      refresh();
+      window.scrollTo(0, 0);
+    });
+    filters.append(button);
+  }
+
+  function cancelMotion() {
+    leaving?.cancel();
+    leaving = undefined;
+    stopMotion?.();
+    stopMotion = undefined;
+    endFlight();
+  }
+
+  function updateLabel() {
+    toggle.querySelector("span").textContent = mapOpen ? t("列表", "List") : t("图谱", "Graph");
+    root.classList.toggle("map-mode", mapOpen);
+  }
+  localize(toggle.querySelector("span"), updateLabel);
+
+  function present() {
+    updateLabel();
+    empty.hidden = selection.length > 0;
+    toggle.disabled = !ordered.length;
+    list.hidden = mapOpen;
+    if (mapOpen && selection.length) graph.show(selection);
+    else graph.hide(selection);
+  }
+
+  function refresh() {
+    preview.close();
+    cancelMotion();
+    listTop = 0;
+    const term = search.value.trim().toLowerCase();
+    selection = ordered.filter(n => options[selected].match(n) && matchesNote(notes[n.id], term));
+    Array.from(filters.children).forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === selected))
+    );
+    renderList(list, selection, notes);
+    present();
+  }
+
+  function geometry() {
+    return mapOpen ? graph.capture() : listGeometry(list, selection);
+  }
+
+  function switchView() {
+    preview.close();
+    const reversing = Boolean(leaving);
+    cancelMotion();
+    if (reversing) return;
+    if (reduced.matches || document.hidden || !selection.length) return swap(false);
+    const source = mapOpen ? map : list;
+    leaving = source.animate({ opacity: [1, 0] }, { duration: 95, easing: "ease-in" });
+    leaving.onfinish = () => {
+      leaving = undefined;
+      swap(true);
+    };
+  }
+
+  function swap(animate) {
+    const before = animate && screenPoints(geometry());
+    if (!mapOpen) listTop = window.scrollY;
+    mapOpen = !mapOpen;
+    present();
+    window.scrollTo(0, mapOpen ? 0 : listTop);
+    if (animate) stopMotion = moveMarkers(before, screenPoints(geometry()), mapOpen ? map : list);
+  }
+  toggle.addEventListener("click", switchView);
+  for (const event of ["pointerenter", "focus", "pointerdown"])
+    toggle.addEventListener(event, graph.warm, { once: true });
+  search.addEventListener("input", () => {
+    // Keep a desktop query visible if the toolbar collapses on resize.
+    if (search.value) searchButton.setAttribute("aria-expanded", "true");
+    refresh();
+    if (root.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  });
+  searchButton.addEventListener("click", () => {
+    const open = searchButton.getAttribute("aria-expanded") !== "true";
+    searchButton.setAttribute("aria-expanded", String(open));
+    if (open) search.focus();
+    else if (search.value) {
+      search.value = "";
+      refresh();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || root.hidden ||
+        document.body.dataset.view !== "world" || document.querySelector("dialog[open]")) return;
+    if (searchButton.offsetWidth && searchButton.getAttribute("aria-expanded") === "true") {
+      searchButton.click();
+      searchButton.focus();
+    } else if (mapOpen && event.target !== search) switchView();
+  });
+
+  return {
+    show(enteringWorld) {
+      root.hidden = false;
+      if (enteringWorld || !filters.querySelector("[aria-pressed]")) {
+        selected = 0;
+        mapOpen = false;
+        restoreTop = 0;
+        search.value = "";
+        searchButton.setAttribute("aria-expanded", "false");
+        refresh();
+      } else present();
+      return restoreTop;
+    },
+    hide(returningHome = false) {
+      if (!root.hidden) restoreTop = window.scrollY;
+      if (!returningHome) cancelMotion();
+      graph.hide();
+      root.hidden = true;
+    },
+    swarm(arriving) {
+      if (root.hidden || reduced.matches) return;
+      leaving?.cancel();
+      leaving = undefined;
+      stopMotion?.();
+      const { slot, layout } = geometry();
+      if (layout?.nodes.length) startFlight(slot, layout, arriving);
+    },
+    cancelMotion,
+  };
+}

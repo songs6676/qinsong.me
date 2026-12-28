@@ -1,25 +1,20 @@
-import { bilingual, localize, dateText } from "../language.mjs";
+import { bilingual } from "../language.mjs";
 import { bindNoteTitle, fillWorkbenchNote, scrollToNoteAnchor } from "./article.mjs";
 import { createExplorer } from "./explorer.mjs";
 import { createNotePreview } from "./note-preview.mjs";
 import { folderName } from "./note-tree.mjs";
-import { createQuartzGraph } from "./quartz-graph.mjs";
+import { createOverview } from "./overview.mjs";
 import { addExperiment } from "./thought-experiments.mjs";
 import { noteHref } from "../navigation.mjs";
 
-// The explorer, overview and articles share one graph and one index of selected notes.
+// The overview, folder tree and article links use the same published notes.
 export function createReader(view, workbench, collection, currentRoute) {
   const article = view.querySelector("#note-article");
-  const graphHost = view.querySelector("#world-graph");
   const context = view.querySelector(".garden-context");
-  const backlinkTitle = view.querySelector(".backlink-title");
   const backlinks = view.querySelector("#backlinks");
   const orderedNotes = Object.entries(workbench).sort((a, b) =>
     a[1].title.localeCompare(b[1].title, "zh-CN")
   );
-  const recentNotes = [...orderedNotes]
-    .sort((a, b) => b[1].modified.localeCompare(a[1].modified))
-    .slice(0, 4);
   const notes = {
     index: { title: "The world I see", category: "", related: [] },
     ...workbench,
@@ -30,14 +25,8 @@ export function createReader(view, workbench, collection, currentRoute) {
     document.querySelector("#note-preview"),
     notes
   );
-  const graph = createQuartzGraph(
-    graphHost,
-    workbench,
-    (id) => {
-      location.hash = noteHref(id);
-    },
-    preview
-  );
+  const indexView = view.querySelector("#world-index");
+  const overview = createOverview(indexView, workbench, preview);
   const showExplorer = createExplorer(orderedNotes, noteLink, preview);
 
   function noteLink(id, inTree = false) {
@@ -61,49 +50,11 @@ export function createReader(view, workbench, collection, currentRoute) {
       item.append(noteLink(source));
       backlinks.append(item);
     }
-    backlinkTitle.hidden = !backlinks.childElementCount;
-  }
-
-  function recentList() {
-    const list = document.createElement("ul");
-    list.className = "recent-notes";
-    for (const [id, note] of recentNotes) {
-      const li = document.createElement("li");
-      const time = document.createElement("time");
-      time.dateTime = note.modified;
-      localize(time, (el) => {
-        el.textContent = dateText(note.modified);
-      });
-      li.append(noteLink(id), time);
-      list.append(li);
-    }
-    return list;
-  }
-
-  // Move the same graph below the overview heading or into the sidebar when reading a note.
-  function renderIndex() {
-    view.classList.add("is-index");
-    const heading = bilingual(document.createElement("h1"), "我眼中的世界", "The world I see");
-    const body = document.createElement("div");
-    body.className = "note-body";
-    const header = document.createElement("div");
-    header.className = "world-heading";
-    const stats = document.createElement("span");
-    bilingual(
-      stats,
-      orderedNotes.length + " 篇笔记 · " + graph.edgeCount + " 条连接",
-      orderedNotes.length + " notes · " + graph.edgeCount + " links"
-    );
-    article.replaceChildren(header, body);
-    header.append(heading, stats);
-    const recent = bilingual(document.createElement("h2"), "最近更新", "Recently updated");
-    body.append(graphHost, recent, recentList());
+    context.hidden = !backlinks.childElementCount;
   }
 
   function renderArticle(id, request) {
     const note = notes[id];
-    view.classList.remove("is-index");
-    if (article.contains(graphHost)) backlinkTitle.before(graphHost);
     article.innerHTML = '<div class="note-crumb"></div><h1></h1><div class="note-body"></div>';
     const crumb = article.querySelector(".note-crumb");
     const body = article.querySelector(".note-body");
@@ -127,18 +78,22 @@ export function createReader(view, workbench, collection, currentRoute) {
     );
   }
 
-  function show({ id, prepared }, { enteringWorld, enter, request }) {
-    view.classList.remove("preparing");
-    if (id !== "index") renderArticle(id, request);
-    else if (!prepared) renderIndex();
-
-    showExplorer(id, enteringWorld);
-    // Only the overview needs a graph when there are no links to explore.
-    context.hidden = id !== "index" && !graph.hasNeighbors(id);
-    if (context.hidden) return graph.hide();
+  function show({ id }, { enteringWorld, request }) {
+    const fromIndex = !indexView.hidden;
+    const index = id === "index";
+    view.classList.toggle("is-index", index);
+    article.hidden = index;
+    if (index) {
+      article.replaceChildren();
+      context.hidden = true;
+      return overview.show(enteringWorld);
+    }
+    overview.hide();
+    renderArticle(id, request);
+    showExplorer(id, enteringWorld || fromIndex);
     drawBacklinks(id);
-    graph.show(id, enter);
+    return 0;
   }
 
-  return { article, graph, preview, renderIndex, show };
+  return { overview, preview, show };
 }

@@ -113,7 +113,8 @@ export function enableTopics(root, notes, topicWorks) {
     if (!copy.hidden) copy.append(...Array.from(explanation.childNodes, (el) => el.cloneNode(true)));
     links.replaceChildren();
     full.removeAttribute("href");
-    for (const id of noteIds(button)) {
+    const ids = noteIds(button);
+    for (const id of ids) {
       const link = document.createElement("a");
       link.className = "topic-note";
       link.href = "#world/" + encodeURIComponent(id);
@@ -138,6 +139,9 @@ export function enableTopics(root, notes, topicWorks) {
     if (button.dataset.works && topicWorks) links.append(topicWorks(button.dataset.works));
     button.parentElement.append(panel);
     panel.showPopover();
+    // A lone note is already the whole explanation. Show it on the first tap.
+    if (copy.hidden && !button.dataset.works && ids.length === 1)
+      showNote(links.firstElementChild, ids[0]);
     position();
     panel.scrollTop = 0;
   }

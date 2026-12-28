@@ -15,6 +15,19 @@ from site_paths import CONTENT
 
 
 class Examples(unittest.TestCase):
+    def test_goal_links_only_target_selected_notes_in_both_languages(self):
+        for language, goal in [("zh", "理解并创造智能"), ("en", "Understand and create intelligence.")]:
+            with self.subTest(language=language):
+                source = f"- Goals\n    - {goal}"
+                slug = "thoughts/智能和意识"
+                notes = {slug: {"title": "智能和意识", "category": "Thoughts"}}
+                _, html = outline_parts(source, notes, language)
+                button = BeautifulSoup(html, "html.parser").select_one("button[data-notes]")
+                self.assertEqual(json.loads(button["data-notes"]), [slug])
+                _, html = outline_parts(source, {}, language)
+                self.assertNotIn("data-notes", html)
+                self.assertNotIn(slug, html)
+
     def test_contact_can_follow_a_longer_introduction(self):
         for lang, word in (("zh", "交流"), ("en", "chat")):
             hello, _ = outline_parts(f"- Song\n- Hello!\n- {word}\n- {word}", {}, lang)
