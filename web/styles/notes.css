@@ -17,7 +17,8 @@
 }
 .garden {
   --side-gap: clamp(2.4rem, 4vw, 4rem);
-  --reading-grid: minmax(0, 1fr) minmax(0, var(--reading-column)) minmax(0, 1fr);
+  /* Reserve a sidebar first, then center the reading column when space allows. */
+  --reading-grid: minmax(12.6rem, 1fr) minmax(0, var(--reading-column)) minmax(0, 1fr);
   padding-block: clamp(2.5rem, 6.5vh, 4.5rem) 4.2rem;
 }
 .garden:not(.is-index) {
@@ -290,6 +291,8 @@
   .garden .explorer {
     padding-right: 0.5rem;
   }
+}
+@media (min-width: 960px) {
   #world-explorer {
     max-height: calc(100dvh - var(--head) - clamp(2.5rem, 7vh, 4.5rem) - 7.5rem);
     overflow-y: auto;
@@ -304,7 +307,14 @@
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
-@media (max-width: 1140px) {
+@media (960px <= width < 1141px) {
+  .view.garden {
+    --side-gap: 1.5rem;
+    width: calc(100% - 4rem);
+    padding-top: 2.25rem;
+  }
+}
+@media (width < 960px) {
   .view.garden {
     width: min(var(--reading-column), 100% - 2.5rem);
     padding-top: clamp(1.1rem, 4vw, 2.25rem);

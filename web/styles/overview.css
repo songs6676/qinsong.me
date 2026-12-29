@@ -1,5 +1,6 @@
 /* Keep the heading and body aligned with the article and the About column. */
 #world-index {
+  --heading-gap: 1rem;
   display: grid;
   grid-template-columns: var(--reading-grid);
   grid-template-rows: auto 1fr;
@@ -25,7 +26,7 @@
 }
 .world-heading {
   justify-content: space-between;
-  padding-bottom: 1rem;
+  padding-bottom: var(--heading-gap);
   border-bottom: 1px solid var(--line);
 }
 .world-heading h1 {
@@ -94,20 +95,29 @@
   text-decoration: underline;
   text-underline-offset: 0.34em;
 }
-@media (min-width: 1141px) {
-  /* Leave room for "Thought Experiments" without shifting the reading column. */
-  .index-tools:lang(en) {
-    --side-gap: clamp(1.2rem, 100% - 11.75rem, min(4vw, 4rem));
+@media (min-width: 960px) {
+  .index-search {
+    min-height: calc(2.75rem + var(--heading-gap) + 1px);
+    padding-bottom: var(--heading-gap);
   }
   .index-filters button {
     text-align: start;
     white-space: normal;
   }
   .index-filters button:not(:has(.group-name)) + button:has(.group-name) {
-    border-top: 1px solid var(--line);
-    margin-top: 0.7rem;
+    margin-top: 0.5rem;
     padding-top: 0.55rem;
     min-height: 3.1rem;
+  }
+}
+@media (min-width: 1141px) {
+  /* Leave room for "Thought Experiments" and its count. */
+  .index-tools:lang(en) {
+    --side-gap: clamp(1.2rem, 100% - 11.75rem, min(4vw, 4rem));
+  }
+  .index-filters button:not(:has(.group-name)) + button:has(.group-name) {
+    border-top: 1px solid var(--line);
+    margin-top: 0.7rem;
   }
 }
 .note-dot, .group-name::before, .graph-legend button::before {
@@ -259,38 +269,70 @@
   border-left: 1px solid var(--line);
 }
 
-@media (max-width: 1140px) {
-  #world-index { display: block; }
-  .world-heading { padding-bottom: 0.65rem; }
-  .index-tools {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    min-height: 3.45rem;
-  }
-  .index-filters {
-    display: flex;
-    gap: clamp(1rem, 2.1vw, 1.6rem);
-  }
+@media (width < 1141px) {
+  .index-filters small { display: none; }
+}
+@media (740px < width < 1141px) {
+  .index-filters button { color: var(--muted); }
+}
+@media (960px <= width < 1141px) {
+  #world-index { --heading-gap: 0.65rem; }
+  .index-tools { gap: 0.9rem; }
+  .index-filters:lang(zh) { font-size: 0.93rem; }
+  .index-filters button { min-height: 2.5rem; }
+}
+@media (min-width: 960px) and (max-height: 29rem) {
+  .index-tools { position: static; }
+}
+@media (width < 960px) {
+  .index-filters { display: flex; }
   .index-filters button { width: auto; min-height: 2.75rem; }
-  .index-search { width: 25%; border: none; }
+  .index-search { border: none; }
   .index-search:focus-within { box-shadow: inset 0 -1px var(--accent); }
 }
-@media (min-width: 741px) and (max-width: 1140px) {
-  .index-filters:lang(en) { gap: 0 0.8rem; flex-wrap: wrap; }
-  .index-filters:lang(en) small { display: none; }
-  .index-search:lang(en) { flex: 0 0 22%; }
-  .index-filters:lang(en):has(button:nth-child(6)) {
-    font-size: 0.84rem;
-    column-gap: 0.62rem;
+/* Let search share the title row so the filters have a full line. */
+@media (740px < width < 960px) {
+  #world-index {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 1.6rem;
   }
-  .index-filters:lang(en):has(button:nth-child(6)) ~ .index-search { flex-basis: 19%; }
+  #world-index > :not(.index-tools) { grid-column: 1 / -1; }
+  .world-heading, .index-tools { display: contents; }
+  #world-heading { grid-area: 1 / 1; align-self: center; }
+  #switch-view { grid-area: 1 / 3; min-width: 4.5rem; justify-content: end; }
+  .index-search {
+    grid-area: 1 / 2;
+    width: 6.2rem;
+    transition: width 150ms;
+  }
+  .index-search:focus-within, .index-search:has(input:not(:placeholder-shown)) { width: 12rem; }
+  .index-filters {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    margin-top: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .index-filters button { position: relative; min-height: 3rem; }
+  /* Underline the active tab without moving its neighbors. */
+  .index-filters button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: currentColor;
+  }
+  .index-filters button[aria-pressed="true"] span { font-weight: inherit; text-decoration: none; }
 }
 @media (max-width: 740px) {
+  #world-index { display: block; }
   .world-heading { padding-bottom: 0.35rem; }
   .index-tools {
     display: grid;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
     min-height: 3rem;
     grid-template-columns: minmax(0, 1fr) 2rem;
     gap: 0 0.35rem;
@@ -305,7 +347,6 @@
     flex-shrink: 0;
   }
   .index-filters button:focus-visible { outline-offset: -1px; }
-  .index-filters small { display: none; }
   .group-name::before { margin-right: 0.35rem; width: 0.36rem; height: 0.36rem; }
   #show-search { display: flex; width: 2.55rem; justify-content: center; }
   .index-search { display: none; grid-column: 1 / -1; width: 100%; }

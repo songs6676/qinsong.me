@@ -98,18 +98,20 @@ export function createOverview(root, notes, preview, fullText) {
   const timestamp = node => Date.parse(readingDate(notes[node.id]));
   const ordered = [...network.nodes].sort((a, b) => timestamp(b) - timestamp(a));
   const featured = ordered.filter(node => node.featured).map(node => node.id);
-  let selection = ordered, selected = 0, mapOpen = false;
+  const featuredOnly = { zh: "精选", en: "Featured", match: n => n.featured };
+  const allNotes = { zh: "全部", en: "All", match: () => true };
+  let selection = ordered, selected = allNotes, mapOpen = false;
   let listTop = 0, restoreTop = 0, stopMotion, leaving;
 
   const options = [
-    { zh: "全部", en: "All", match: () => true },
-    { zh: "精选", en: "Featured", featured: true, match: n => n.featured },
+    featuredOnly,
+    allNotes,
     ...network.groups.map(group => ({
       zh: folderName(group.name), en: group.name, group, match: n => n.group === group,
     })),
-  ].filter((option, i) => i === 0 || ordered.some(option.match));
+  ].filter(option => option === allNotes || ordered.some(option.match));
 
-  for (const [i, option] of options.entries()) {
+  for (const option of options) {
     const button = document.createElement("button");
     button.type = "button";
     const count = document.createElement("small");
@@ -121,7 +123,7 @@ export function createOverview(root, notes, preview, fullText) {
     }
     button.append(label, count);
     button.addEventListener("click", () => {
-      selected = i;
+      selected = option;
       refresh();
       window.scrollTo(0, 0);
     });
@@ -155,17 +157,29 @@ export function createOverview(root, notes, preview, fullText) {
     cancelMotion();
     listTop = 0;
     const result = fullText.query(search, refresh);
-    selection = ordered.filter(n => options[selected].match(n) && (!result || result.matches(n.id, notes[n.id])));
+    selection = ordered.filter(n => selected.match(n) && (!result || result.matches(n.id, notes[n.id])));
     if (result) selection.sort(result.compare);
     Array.from(filters.children).forEach((button, i) =>
-      button.setAttribute("aria-pressed", String(i === selected))
+      button.setAttribute("aria-pressed", String(options[i] === selected))
     );
     empty.hidden = selection.length > 0 && !result?.failed;
     bilingual(empty, ...searchStatus(result));
-    renderList(list, selection, notes, result, options[selected].featured);
+    renderList(list, selection, notes, result, selected === featuredOnly);
     if (!root.hidden) present();
   }
+
+  // Shorten the hint without changing the full accessible label or the query.
+  const titleRow = matchMedia("(740px < width < 960px)");
+  const compactSidebar = matchMedia("(960px <= width < 1141px)");
+  function updateSearchHint() {
+    const label = compactSidebar.matches ? searchButton : search;
+    search.placeholder = titleRow.matches ? t("搜索", "Search") : label.getAttribute("aria-label");
+  }
+  updateSearchHint();
+  titleRow.addEventListener("change", updateSearchHint);
+  compactSidebar.addEventListener("change", updateSearchHint);
   window.addEventListener("site-language-change", () => {
+    updateSearchHint();
     if (search.value.trim()) refresh();
   });
 
@@ -233,7 +247,7 @@ export function createOverview(root, notes, preview, fullText) {
         (enteringWorld || !history.state?.openedFeatured);
       if (returnToFeatured) history.replaceState({ ...history.state, openedFeatured: true }, "");
       if (enteringWorld || returnToFeatured || !filters.querySelector("[aria-pressed]")) {
-        selected = returnToFeatured ? options.findIndex(item => item.featured) : 0;
+        selected = returnToFeatured ? featuredOnly : allNotes;
         mapOpen = false;
         restoreTop = 0;
         search.value = "";
