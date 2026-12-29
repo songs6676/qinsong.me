@@ -11,9 +11,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import note_selection
 import note_translations
 import publish_notes
+from reading_index import passages
 
 
 class WorkbenchTest(unittest.TestCase):
+    def test_search_uses_visible_text_and_direct_references_only(self):
+        html = """<p>Hello <em>world</em>. <a href="#world/b%2Fc">Next</a> time.</p>
+        <ul><li>One<ul><li>Two</li></ul></li></ul>
+        <div class="transclude"><p><a href="#world/a">Quoted link</a></p></div>
+        <p><a href="#world/b%2Fc">Next</a></p>
+        <p hidden>hidden</p><p><span class="wb-unavailable">missing</span></p>
+        <svg><title>drawing</title></svg>"""
+        result = passages(html, {"b/c": "dest", "a": "embedded"}, False)
+        self.assertEqual(result["text"], {
+            0: "Hello world. Next time.", 1: "One", 2: "Two", 3: "Quoted link", 4: "Next",
+        })
+        self.assertEqual(result["links"], {"dest": [0, "Next"]})
+        self.assertEqual(passages(html, {}, False)["links"], {})
+
+    def test_search_skips_unused_journal_prompts_without_renumbering_answers(self):
+        html = """<div class="markdown-preview-view"><h1 id="journal">Journal</h1><p>First</p>
+        <h1 id="well-being">Well-being</h1><ul><li>Good</li></ul>
+        <h1 id="what-made-my-day">What made my day</h1><ul><li>  </li></ul></div>"""
+        result = passages(html, {}, True)
+        self.assertEqual(result["text"], {1: "First", 2: "Well-being", 3: "Good"})
+
     def test_featured_excerpt_is_drawn_from_the_current_note(self):
         def excerpt(html, english=False):
             return publish_notes.featured_excerpt(BeautifulSoup(html, "html.parser"), english)
@@ -254,10 +276,12 @@ class WorkbenchTest(unittest.TestCase):
             build = publish_notes.build
             queue = root / "pending-translations.json"
             queue.write_text('{"removed": {}}', encoding="utf-8")
+            (output / "search.json").write_text('{"removed": {}}', encoding="utf-8")
             with patch.multiple(publish_notes, DIST=output, HISTORY=root / "history.json"):
                 build(set(), {})
             self.assertEqual(queue.read_text(encoding="utf-8"), "{}")
             self.assertEqual((output / "notes.mjs").read_text().strip(), "export default {};")
+            self.assertEqual((output / "search.json").read_text(), "{}")
             self.assertFalse(list((output / "pages").iterdir()))
             self.assertFalse(list((output / "assets").iterdir()))
 

@@ -16,6 +16,22 @@ const labels = new Map(
 );
 export const folderName = (name) => labels.get(name) ?? name;
 
+// The file can be created the night before and selected for the site much later.
+export function journalDate(note) {
+  if (note.category !== "Journal") return "";
+  const day = note.title.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (!day || !Number.isFinite(Date.parse(day))) return "";
+  return new Date(day).toISOString().startsWith(day) ? day : "";
+}
+
+export const readingDate = note => journalDate(note) || note.modified;
+
+export function readingTitle(note, title) {
+  const day = journalDate(note);
+  if (!day || !title.startsWith(day)) return title;
+  return title.slice(day.length).trim() || title;
+}
+
 // The index and the article directory search exactly the same public fields.
 export function matchesNote(note, term) {
   if (!term) return true;
@@ -48,7 +64,7 @@ export function noteTree(entries, query, activeId) {
     }
     parent.notes.push(id);
     if (category === "Journal") {
-      journalDates.set(id, note.title.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "");
+      journalDates.set(id, journalDate(note));
     }
   }
   // Keep dated entries in reading order even when an older entry is edited.

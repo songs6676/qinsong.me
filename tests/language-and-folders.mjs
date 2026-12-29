@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chooseLanguage } from "../web/language.mjs";
-import { noteTree, folderName } from "../web/notes/note-tree.mjs";
+import { noteTree, folderName, journalDate, readingDate, readingTitle } from "../web/notes/note-tree.mjs";
 import notes from "../web/workbench/notes.mjs";
 
 assert.equal(chooseLanguage(["fr", "zh-Hant-TW", "en-GB"]), "zh");
@@ -39,6 +39,14 @@ const journals = [
   ["last", { category: "Journal", title: "2026-12-03 旅行" }],
   ["pick", { category: "Journal", title: "2026-12-02", featured: true }],
 ];
+const dated = { category: "Journal", title: "2026-12-21旅行", modified: "2026-12-29" };
+assert.equal(readingDate(dated), "2026-12-21");
+assert.equal(readingTitle(dated, dated.title), "旅行");
+assert.equal(readingTitle(dated, "2026-12-21 Trip"), "Trip");
+assert.equal(readingTitle(dated, "2026-12-21"), "2026-12-21");
+assert.equal(journalDate({ ...dated, title: "2026-02-30" }), "");
+assert.equal(readingDate({ ...dated, category: "Thoughts" }), dated.modified);
+assert.equal(readingDate({ ...dated, title: "Spring" }), dated.modified);
 for (const query of ["", "日记", "journal"]) {
   const tree = noteTree(journals, query, "last");
   assert.equal(tree.count, 3);

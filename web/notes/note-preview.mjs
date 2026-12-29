@@ -1,9 +1,9 @@
-import { folderName } from "./note-tree.mjs";
+import { folderName, journalDate } from "./note-tree.mjs";
 import { localize, t, dateText } from "../language.mjs";
 import { bindNoteTitle, loadWorkbenchNote, renderNotePreview } from "./article.mjs";
 
 const NOTE_LINK =
-  ':is(#world-explorer, #note-list, #note-article, #backlinks) a[href^="#world/"]:not([aria-current="page"])';
+  ':is(#world-explorer, #note-list, #note-article, #backlinks, #featured-next) a[href^="#world/"]:not([aria-current="page"])';
 const EDGE = 12;
 const GAP = 10;
 
@@ -113,7 +113,8 @@ export function createNotePreview(scope, panel, notes) {
         .map((name) => t(folderName(name), name))
         .join(" / ");
       const kind = note.brief ? t("短记", "Short note") : category;
-      el.textContent = kind + t(" · 更新于 ", " · Updated ") + dateText(note.modified);
+      const day = journalDate(note);
+      el.textContent = kind + (day ? " · " + dateText(day) : t(" · 更新于 ", " · Updated ") + dateText(note.modified));
     });
     bindNoteTitle(title, note);
     content.textContent = t("正在加载笔记…", "Loading note…");

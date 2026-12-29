@@ -191,8 +191,8 @@
         type="button" data-en="Browse and search">目录与搜索</button>
       <div id="explorer-content">
         <div>
-          <input id="note-search" type="search" autocomplete="off" placeholder="搜索笔记"
-            aria-label="搜索笔记" data-en-label="Search notes">
+          <input id="note-search" type="search" autocomplete="off" placeholder="搜索标题和正文"
+            aria-label="搜索标题和正文" data-en-label="Search titles &amp; text">
           <nav id="world-explorer" aria-label="笔记目录" data-en-label="Note folders"></nav>
         </div>
       </div>
@@ -225,8 +225,8 @@
           <svg viewBox="0 0 20 20" stroke-width="1.6" stroke="currentColor" fill="none" aria-hidden="true">
             <circle cx="8" cy="8" r="6"/><path d="M12.5 12.5L18 18"/>
           </svg>
-          <input id="index-search" type="search" autocomplete="off" placeholder="搜索笔记"
-            aria-label="搜索笔记" data-en-label="Search notes">
+          <input id="index-search" type="search" autocomplete="off" placeholder="搜索标题和正文"
+            aria-label="搜索标题和正文" data-en-label="Search titles &amp; text">
         </label>
       </aside>
       <div id="note-list"></div>
@@ -251,6 +251,7 @@
     </section>
     <article id="note-article" aria-live="polite" hidden></article>
     <aside class="garden-context" hidden>
+      <nav id="featured-next" aria-label="精选笔记" data-en-label="Featured notes" hidden></nav>
       <h2 class="eyebrow backlink-title" data-en="Linked from">提到这篇的笔记</h2>
       <ul id="backlinks"></ul>
     </aside>
@@ -264,6 +265,7 @@
 <!-- In-page previews open on demand. -->
 <dialog id="work-viewer" aria-labelledby="work-name">
   <div class="viewer-inner">
+    <small class="work-position" aria-hidden="true"></small>
     <button class="work-close" type="button" aria-label="关闭" data-en-label="Close" autofocus>×</button>
     <div class="work-scene" aria-live="polite"></div>
     <div class="work-controls">

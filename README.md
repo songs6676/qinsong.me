@@ -16,7 +16,7 @@ Open [127.0.0.1:4187](http://127.0.0.1:4187/?lang=en).
 
 ## Code
 
-The browser runs the modules in [web/](web/) directly. The URL hash selects a view. Search, backlinks and the graph share [one index](web/workbench/notes.mjs), and the [reader](web/notes/article.mjs) loads each note on demand.
+The browser runs the modules in [web/](web/) directly. The [reader](web/notes/article.mjs) loads notes on demand. [Search](web/notes/note-search.mjs) and backlinks share a [passage index](tools/reading_index.py) built from published notes.
 
 | Feature | Source |
 | --- | --- |
@@ -24,7 +24,7 @@ The browser runs the modules in [web/](web/) directly. The URL hash selects a vi
 | Particles | [Scene](web/particles/scene.mjs) · [Swarmalators](web/particles/swarmalators.mjs) |
 | Color picker | [Palette](web/theme/theme-picker.mjs) · [Colors](web/theme/theme-colors.mjs) |
 | Notes | [Reader](web/notes/reader.mjs) · [Graph](web/notes/quartz-graph.mjs) · [Experiment](web/notes/thought-experiments.mjs) |
-| Favorites | [Gallery](web/collections/collection.mjs) · [Works](web/collections/works.mjs) |
+| Favorites | [Gallery](web/collections/collection.mjs) · [Swipe](web/collections/cover-swipe.mjs) · [Works](web/collections/works.mjs) |
 
 <details>
 <summary>Build notes from Markdown or an Obsidian vault</summary>

@@ -130,7 +130,7 @@
   margin-right: 0.55rem;
 }
 
-#note-list h2, .index-filters small, .note-entry time, .graph-legend, #world-index .no-results {
+#note-list h2, .index-filters small, .note-entry time, .result-source, .graph-legend, #world-index .no-results {
   font: 0.82rem/1.6 system-ui, sans-serif;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -179,6 +179,13 @@
 }
 .note-entry time {
   white-space: nowrap;
+}
+.result-source {
+  max-width: 8rem;
+  text-align: right;
+}
+@media (max-width: 540px) {
+  .result-source { font-size: .75rem; max-width: 5rem; }
 }
 .note-excerpt {
   color: var(--muted);
@@ -274,6 +281,11 @@
   .index-filters:lang(en) { gap: 0 0.8rem; flex-wrap: wrap; }
   .index-filters:lang(en) small { display: none; }
   .index-search:lang(en) { flex: 0 0 22%; }
+  .index-filters:lang(en):has(button:nth-child(6)) {
+    font-size: 0.84rem;
+    column-gap: 0.62rem;
+  }
+  .index-filters:lang(en):has(button:nth-child(6)) ~ .index-search { flex-basis: 19%; }
 }
 @media (max-width: 740px) {
   .world-heading { padding-bottom: 0.35rem; }
@@ -309,8 +321,8 @@
   .graph-legend span { padding-left: 0.9rem; }
   #world-graph .quartz-graph-window { height: clamp(19rem, 56svh, 33rem); }
 }
-/* Keep every category in sight on English phones. Search shares the top row. */
-@media (max-width: 590px) {
+/* Keep Journal visible without scrolling. Search shares the first row. */
+@media (max-width: 680px) {
   .index-filters:lang(en) {
     grid-area: 1 / 1 / 2 / -1;
     flex-wrap: wrap;
@@ -318,7 +330,24 @@
   }
   .index-filters:lang(en)::after { content: ""; flex-basis: 100%; }
   .index-filters:lang(en) button:has(.group-name) { order: 1; }
+  .index-filters:lang(en):has(button:nth-child(6)) button:nth-child(3) { order: 0; }
   #show-search:lang(en) { grid-area: 1 / 2; align-self: start; }
+}
+@media (min-width: 370px) and (max-width: 490px) {
+  .index-filters:lang(zh):has(button:nth-child(6)) {
+    justify-content: space-between;
+    column-gap: 0.42rem;
+  }
+}
+@media (max-width: 369px) {
+  .index-filters:lang(zh):has(button:nth-child(6)) {
+    grid-area: 1 / 1 / 2 / -1;
+    flex-wrap: wrap;
+    gap: 0 3.5vw;
+  }
+  .index-filters:lang(zh):has(button:nth-child(6))::after { content: ""; flex-basis: 100%; }
+  .index-filters:lang(zh):has(button:nth-child(6)) button:has(.group-name) { order: 1; }
+  .index-filters:lang(zh):has(button:nth-child(6)) + #show-search { grid-area: 1 / 2; align-self: start; }
 }
 @media (max-width: 400px) {
   .index-filters { gap: clamp(0.55rem, 10vw - 1.4rem, 0.85rem); }

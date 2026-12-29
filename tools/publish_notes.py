@@ -21,6 +21,7 @@ from bleach.css_sanitizer import CSSSanitizer
 from site_paths import CONTENT, LIBRARY, OUTPUT, QUARTZ, VAULT
 from note_selection import WebsiteSelection, stamp, website_category, website_entry
 from note_translations import TRANSLATIONS, english_html, english_notes
+from reading_index import reading_index
 
 DIST = LIBRARY
 HISTORY = OUTPUT / ".draft-history.json"
@@ -343,6 +344,7 @@ def export(source_files, attachments, generated, started):
             atomic_write(path, data)
     for name, data in pages.items():
         atomic_write(DIST / "pages" / name, data)
+    atomic_write(DIST / "search.json", reading_index(public, pages))
     atomic_write(DIST / "notes.mjs", "export default " + json.dumps(public, ensure_ascii=False) + ";\n")
     atomic_write(HISTORY, json.dumps({"notes": history}, ensure_ascii=False))
     # Rebuild the list outside the web root so it stays private and drops deselected notes.

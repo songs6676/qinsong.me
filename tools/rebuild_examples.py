@@ -29,6 +29,7 @@ def main():
         page = Path("pages") / (item["file"] + ".json")
         copyfile(LIBRARY / page, target / page)
     copyfile(manifest, target / "notes.mjs")
+    copyfile(LIBRARY / "search.json", target / "search.json")
     (demo / "index.html").write_text(homepage(), encoding="utf-8", newline="\n")
 
 

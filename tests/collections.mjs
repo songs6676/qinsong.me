@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 
 import catalog from "../web/covers/catalog.mjs";
+import { turnsPage } from "../web/collections/cover-swipe.mjs";
 import { works, picks, groups, bladeRunner, brain, mindWorks, topicGroups, referenced } from "../web/collections/works.mjs";
+
+assert(!turnsPage(21, 340, 16), "a tap with drift");
+assert(!turnsPage(45, 340, 460), "a tentative drag");
+assert(turnsPage(45, 340, 65), "a short flick");
+assert(turnsPage(130, 340, 600), "a deliberate drag");
 
 assert.deepEqual(new Set(works.map(work => work.id)), new Set(Object.keys(catalog)));
 for (const id of picks) assert.ok(catalog[id], id);

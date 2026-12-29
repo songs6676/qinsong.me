@@ -1,7 +1,8 @@
 import covers from "../covers/catalog.mjs";
 import { bilingual, localize, t } from "../language.mjs";
 import { bindNoteTitle } from "../notes/article.mjs";
-import { changeCover, moveCover } from "./cover-motion.mjs";
+import { changeCover, moveCover, resizeScene } from "./cover-motion.mjs";
+import { enableCoverSwipe } from "./cover-swipe.mjs";
 
 import {
   picks,
@@ -113,9 +114,38 @@ export function createCollection(notes) {
   const wall = document.getElementById("collection-list");
   const viewer = document.getElementById("work-viewer");
   const scene = viewer.querySelector(".work-scene");
+  const position = viewer.querySelector(".work-position");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let current, sequence, hovered;
   let shelf, flight, pending, turning;
+  let lastGallery, returning;
+  const nearby = new Map();
+
+  function adjacent(delta, from = current) {
+    const index = sequence.indexOf(from);
+    return sequence[(index + delta + sequence.length) % sequence.length];
+  }
+
+  function prepared(work) {
+    if (!nearby.has(work)) nearby.set(work, artwork(work, "full"));
+    return nearby.get(work);
+  }
+
+  const cancelSwipe = enableCoverSwipe(scene, {
+    reduced,
+    available: () => viewer.open && sequence.length > 1 && !flight && !pending &&
+      turning?.playState !== "running" && !viewer.hasAttribute("data-closing"),
+    neighbor: delta => prepared(adjacent(delta)),
+    commit(delta, frame) {
+      const height = scene.offsetHeight;
+      display(adjacent(delta), frame);
+      if (reduced.matches) return;
+      const timing = { duration: 165, easing: "ease-out" };
+      scene.querySelector(".work-info").animate({ opacity: [0, 1] }, timing);
+      resizeScene(scene, height, timing);
+    },
+    step,
+  });
 
   function thumbnail(work) {
     const frame = shelf?.querySelector('[data-work="' + work.id + '"]');
@@ -170,7 +200,15 @@ export function createCollection(notes) {
       const link = element("a", "work-note");
       link.href = "#world/" + encodeURIComponent(id);
       bindNoteTitle(link, notes[id], " ↗");
-      link.addEventListener("click", dismiss);
+      link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash.split("/")[1] === link.hash.split("/")[1]) return closeViewer();
+        // Replace the dialog's entry so Back from the note lands on this cover.
+        lastGallery.resume = thumbnail(current)?.closest("button");
+        dismiss();
+        location.replace(link.href);
+      });
       copy.append(link);
     }
     return copy;
@@ -181,25 +219,63 @@ export function createCollection(notes) {
     hovered = null;
   }
 
+  function reveal(button) {
+    if (!button?.getClientRects().length) return;
+    const box = button.getBoundingClientRect();
+    const header = document.querySelector(".top").getBoundingClientRect();
+    if (box.top < header.bottom || box.bottom > innerHeight) {
+      button.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  }
+
+  function focusCover(button) {
+    if (!button?.getClientRects().length) return;
+    button.focus({ preventScroll: true });
+    button.classList.add("work-return");
+    setTimeout(() => button.classList.remove("work-return"), 1500);
+  }
+
   function dismiss() {
     clearHover();
+    cancelSwipe();
     cancelFlight();
+    nearby.clear();
     pending = shelf = turning = null;
     viewer.removeAttribute("data-closing");
     if (viewer.open) viewer.close();
+    focusCover(returning);
+    returning = null;
   }
-  window.addEventListener("site-view-change", dismiss);
+  window.addEventListener("site-view-change", () => {
+    dismiss();
+    if (lastGallery?.resume && lastGallery.hash === location.hash) {
+      reveal(lastGallery.resume);
+      focusCover(lastGallery.resume);
+      lastGallery.resume = null;
+    }
+  });
   window.addEventListener("scroll", clearHover, { passive: true });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") clearHover();
   });
 
   function display(work, frame, direction = 0) {
+    cancelSwipe();
     const restoreFocus = scene.contains(document.activeElement);
     current = work;
+    position.textContent = sequence.length > 1 ? (sequence.indexOf(work) + 1) + " / " + sequence.length : "";
     const info = details(work);
     if (direction && !reduced.matches) turning = changeCover(scene, frame, info, direction);
     else scene.replaceChildren(frame, info);
+    if (viewer.open) history.replaceState({ ...history.state, work: work.id }, "");
+    nearby.clear();
+    if (sequence.length > 1 && navigator.maxTouchPoints && !navigator.connection?.saveData) {
+      for (const delta of [-1, 1]) {
+        const img = prepared(adjacent(delta)).firstElementChild;
+        img.fetchPriority = "low";
+        img.decode().catch(() => {});
+      }
+    }
     // Replacing the focused version button would send the next arrow key to the page.
     if (restoreFocus) {
       const button = scene.querySelector('[aria-pressed="true"]') ?? viewer.querySelector(".work-close");
@@ -211,11 +287,12 @@ export function createCollection(notes) {
   // decoded. Rapid clicks advance from the last request, even on a slow link.
   async function select(work, direction) {
     if (viewer.hasAttribute("data-closing")) return;
+    cancelSwipe();
     if (work === current) {
       pending = null;
       return;
     }
-    const frame = artwork(work, "full");
+    const frame = prepared(work);
     const request = (pending = { work });
     try {
       await frame.firstElementChild.decode();
@@ -233,10 +310,12 @@ export function createCollection(notes) {
     pending = null;
     display(work, frame, direction);
   }
-  function open(work, items, button) {
+  function open(work, items, button, forward = false) {
     clearHover();
     shelf = button.closest("#favourites-list, #collection-list, .topic-works, .mentioned-works");
     sequence = items;
+    lastGallery = { items, button, hash: location.hash };
+    if (!forward) history.pushState({ ...history.state, work: work.id }, "");
     display(work, artwork(work, "full"));
     viewer.querySelector(".work-controls").hidden = items.length < 2;
     viewer.showModal();
@@ -244,17 +323,37 @@ export function createCollection(notes) {
   }
   function closeViewer() {
     if (!viewer.open || viewer.hasAttribute("data-closing")) return;
+    viewer.setAttribute("data-closing", "");
+    if (history.state?.work) history.back();
+    else returnToShelf();
+  }
+  function returnToShelf() {
+    if (!viewer.open) return;
+    cancelSwipe();
     pending = null;
+    const thumb = thumbnail(current);
+    returning = thumb?.closest("button");
+    reveal(returning);
     if (flight) {
-      viewer.setAttribute("data-closing", "");
       flight.panel.onfinish = dismiss;
       flight.panel.reverse();
-      flight.source.reverse();
+      flight.source?.reverse();
     } else travel(true);
   }
+  // A gallery visit owns one history entry, no matter how many covers turn.
+  window.addEventListener("popstate", event => {
+    if (lastGallery?.hash !== location.hash) return;
+    if (!event.state?.work && viewer.open) {
+      viewer.setAttribute("data-closing", "");
+      // Native scroll restoration happens after popstate.
+      requestAnimationFrame(returnToShelf);
+    } else if (event.state?.work && !viewer.open && lastGallery.button.getClientRects().length) {
+      const work = lastGallery.items.find(item => item.id === event.state.work);
+      if (work) open(work, lastGallery.items, lastGallery.button, true);
+    }
+  });
   function step(delta) {
-    const index = sequence.indexOf(pending?.work ?? current);
-    select(sequence[(index + delta + sequence.length) % sequence.length], delta);
+    select(adjacent(delta, pending?.work ?? current), delta);
   }
   viewer.querySelector(".work-close").onclick = closeViewer;
   viewer.addEventListener("cancel", (e) => {

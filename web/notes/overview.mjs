@@ -1,7 +1,8 @@
 import { bilingual, localize, t } from "../language.mjs";
 import { noteHref } from "../navigation.mjs";
 import { bindNoteTitle } from "./article.mjs";
-import { folderName, matchesNote } from "./note-tree.mjs";
+import { folderName, readingDate } from "./note-tree.mjs";
+import { appendHit, markTitle, searchKeys, searchStatus } from "./note-search.mjs";
 import { noteNetwork } from "./note-layout.mjs";
 import { startFlight, endFlight } from "./note-lens.mjs";
 import { listGeometry, moveMarkers, screenPoints } from "./index-motion.mjs";
@@ -19,10 +20,10 @@ function setColor(element, group) {
   element.style.setProperty("--night", group.night);
 }
 
-function entry(node, note, day) {
+function entry(node, note, day, result, featured) {
   const row = document.createElement("li");
   const link = document.createElement("a");
-  link.href = noteHref(node.id);
+  link.href = noteHref(node.id) + (featured ? "/featured" : "");
   link.className = node.featured ? "note-entry featured" : "note-entry";
   const dot = document.createElement("span");
   dot.className = "note-dot";
@@ -31,10 +32,21 @@ function entry(node, note, day) {
   const title = document.createElement("span");
   title.className = "note-title";
   bindNoteTitle(title, note);
-  const time = bilingual(document.createElement("time"), day + " 日", String(day));
-  time.dateTime = note.modified;
-  link.append(dot, title, time);
-  if (node.featured && (note.excerpt || note.excerptEn)) {
+  link.append(dot, title);
+  const hit = result?.hits.get(node.id);
+  if (result) {
+    markTitle(title, result.term);
+    const group = node.group.name;
+    const label = bilingual(document.createElement("small"), folderName(group), group);
+    label.className = "result-source";
+    link.append(label);
+  } else {
+    const time = bilingual(document.createElement("time"), day + " 日", String(day));
+    time.dateTime = readingDate(note);
+    link.append(time);
+  }
+  if (hit) appendHit(link, hit);
+  else if (node.featured && (note.excerpt || note.excerptEn)) {
     const quote = bilingual(document.createElement("span"), note.excerpt || "", note.excerptEn || "");
     quote.className = "note-excerpt";
     link.append(quote);
@@ -43,11 +55,20 @@ function entry(node, note, day) {
   return row;
 }
 
-function renderList(list, selection, notes) {
+function renderList(list, selection, notes, result, featured) {
   const fragment = document.createDocumentFragment();
+  if (result && selection.length) {
+    const count = selection.length;
+    const heading = bilingual(document.createElement("h2"), count + " 篇笔记", count + (count === 1 ? " note" : " notes"));
+    heading.setAttribute("role", "status");
+    const items = document.createElement("ul");
+    for (const node of selection) items.append(entry(node, notes[node.id], null, result, false));
+    list.replaceChildren(heading, items);
+    return;
+  }
   let previous, group;
   for (const node of selection) {
-    const date = new Date(node.modified);
+    const date = new Date(readingDate(notes[node.id]));
     const { year, month, day } = Object.fromEntries(
       dayFormat.formatToParts(date).map(part => [part.type, part.value])
     );
@@ -58,12 +79,12 @@ function renderList(list, selection, notes) {
       group = document.createElement("ul");
       fragment.append(heading, group);
     }
-    group.append(entry(node, notes[node.id], Number(day)));
+    group.append(entry(node, notes[node.id], Number(day), null, featured));
   }
   list.replaceChildren(fragment);
 }
 
-export function createOverview(root, notes, preview) {
+export function createOverview(root, notes, preview, fullText) {
   const list = root.querySelector("#note-list");
   const map = root.querySelector("#world-graph");
   const empty = root.querySelector(".no-results");
@@ -74,13 +95,15 @@ export function createOverview(root, notes, preview) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const network = noteNetwork(notes);
   const graph = createQuartzGraph(map, notes, network, preview);
-  const ordered = [...network.nodes].sort((a, b) => b.modified - a.modified);
+  const timestamp = node => Date.parse(readingDate(notes[node.id]));
+  const ordered = [...network.nodes].sort((a, b) => timestamp(b) - timestamp(a));
+  const featured = ordered.filter(node => node.featured).map(node => node.id);
   let selection = ordered, selected = 0, mapOpen = false;
   let listTop = 0, restoreTop = 0, stopMotion, leaving;
 
   const options = [
     { zh: "全部", en: "All", match: () => true },
-    { zh: "精选", en: "Featured", match: n => n.featured },
+    { zh: "精选", en: "Featured", featured: true, match: n => n.featured },
     ...network.groups.map(group => ({
       zh: folderName(group.name), en: group.name, group, match: n => n.group === group,
     })),
@@ -121,7 +144,6 @@ export function createOverview(root, notes, preview) {
 
   function present() {
     updateLabel();
-    empty.hidden = selection.length > 0;
     toggle.disabled = !ordered.length;
     list.hidden = mapOpen;
     if (mapOpen && selection.length) graph.show(selection);
@@ -132,14 +154,20 @@ export function createOverview(root, notes, preview) {
     preview.close();
     cancelMotion();
     listTop = 0;
-    const term = search.value.trim().toLowerCase();
-    selection = ordered.filter(n => options[selected].match(n) && matchesNote(notes[n.id], term));
+    const result = fullText.query(search, refresh);
+    selection = ordered.filter(n => options[selected].match(n) && (!result || result.matches(n.id, notes[n.id])));
+    if (result) selection.sort(result.compare);
     Array.from(filters.children).forEach((button, i) =>
       button.setAttribute("aria-pressed", String(i === selected))
     );
-    renderList(list, selection, notes);
-    present();
+    empty.hidden = selection.length > 0 && !result?.failed;
+    bilingual(empty, ...searchStatus(result));
+    renderList(list, selection, notes, result, options[selected].featured);
+    if (!root.hidden) present();
   }
+  window.addEventListener("site-language-change", () => {
+    if (search.value.trim()) refresh();
+  });
 
   function geometry() {
     return mapOpen ? graph.capture() : listGeometry(list, selection);
@@ -168,6 +196,7 @@ export function createOverview(root, notes, preview) {
     if (animate) stopMotion = moveMarkers(before, screenPoints(geometry()), mapOpen ? map : list);
   }
   toggle.addEventListener("click", switchView);
+  searchKeys(search, list);
   for (const event of ["pointerenter", "focus", "pointerdown"])
     toggle.addEventListener(event, graph.warm, { once: true });
   search.addEventListener("input", () => {
@@ -195,10 +224,16 @@ export function createOverview(root, notes, preview) {
   });
 
   return {
-    show(enteringWorld) {
+    featured,
+    get searching() { return !!search.value.trim(); },
+    show(enteringWorld, anchor) {
       root.hidden = false;
-      if (enteringWorld || !filters.querySelector("[aria-pressed]")) {
-        selected = 0;
+      // Enter the series once. Back should restore any search made in that list.
+      const returnToFeatured = anchor === "featured" && featured.length &&
+        (enteringWorld || !history.state?.openedFeatured);
+      if (returnToFeatured) history.replaceState({ ...history.state, openedFeatured: true }, "");
+      if (enteringWorld || returnToFeatured || !filters.querySelector("[aria-pressed]")) {
+        selected = returnToFeatured ? options.findIndex(item => item.featured) : 0;
         mapOpen = false;
         restoreTop = 0;
         search.value = "";

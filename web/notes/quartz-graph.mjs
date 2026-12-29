@@ -1,10 +1,11 @@
 import { bilingual, localize } from "../language.mjs";
 import { bindNoteTitle, noteTitle } from "./article.mjs";
 import { noteHref } from "../navigation.mjs";
-import { folderName } from "./note-tree.mjs";
+import { folderName, journalDate } from "./note-tree.mjs";
 import { renderGraph } from "../vendor/quartz-graph/render.mjs";
 import { noteAppearance, placeNotes } from "./note-layout.mjs";
 
+const graphTitle = note => journalDate(note) || noteTitle(note);
 let library;
 function loadD3() {
   if (!library)
@@ -29,7 +30,7 @@ export function mapLayout(network, selection, notes, slot) {
   const compact = slot.offsetWidth < 480;
   const nodes = selection.map((note, order) => ({
     id: note.id, index: note.index, order, group: note.group, featured: note.featured,
-    title: noteTitle(notes[note.id]), visible: true,
+    title: graphTitle(notes[note.id]), visible: true,
     ...noteAppearance(note, paper, compact, true),
   }));
   const lookup = new Map(nodes.map(n => [n.id, n]));
@@ -97,7 +98,7 @@ export function createQuartzGraph(host, notes, network, preview) {
 
   function updateCaptions(slot) {
     if (!slot.layout) return;
-    for (const node of slot.layout.nodes) node.title = noteTitle(notes[node.id]);
+    for (const node of slot.layout.nodes) node.title = graphTitle(notes[node.id]);
     slot.graphCleanup?.redraw();
   }
 

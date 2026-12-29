@@ -1,6 +1,6 @@
 import { createCollection } from "./collections/collection.mjs";
 import { noteHref, readRoute, selectTab } from "./navigation.mjs";
-import { loadWorkbenchNote, scrollToNoteAnchor } from "./notes/article.mjs";
+import { loadWorkbenchNote } from "./notes/article.mjs";
 import workbench from "./workbench/notes.mjs";
 
 // All three views share one index of selected notes and the same navigation state.
@@ -83,7 +83,7 @@ function applyRoute(first = false) {
   selectTab(next.page);
   if (!first && !changed && next.id === old.id) {
     active = next;
-    if (next.anchor !== old.anchor) scrollToNoteAnchor(noteArticle, next.anchor);
+    if (next.page === "world" && next.anchor !== old.anchor) reader.followAnchor(next);
     return;
   }
   const animate = !first && !reducedMotion.matches && !document.hidden;

@@ -50,6 +50,12 @@ export function moveCover(viewer, thumb, closing) {
   return { panel, source };
 }
 
+export function resizeScene(scene, oldHeight, timing) {
+  const newHeight = scene.offsetHeight;
+  if (oldHeight !== newHeight)
+    scene.animate({ height: [oldHeight + "px", newHeight + "px"] }, timing);
+}
+
 export function changeCover(scene, frame, info, direction) {
   const art = scene.querySelector(".work-art");
   const previous = art.lastElementChild.naturalWidth ? art.lastElementChild : art.firstElementChild;
@@ -69,8 +75,6 @@ export function changeCover(scene, frame, info, direction) {
     opacity: [0, 1], transform: [shift(18), "none"], mixBlendMode: ["plus-lighter", "plus-lighter"],
   }, timing);
   info.animate({ opacity: [0, 1], transform: [shift(8), "none"] }, timing);
-  const newHeight = scene.offsetHeight;
-  if (oldHeight !== newHeight)
-    scene.animate({ height: [oldHeight + "px", newHeight + "px"] }, timing);
+  resizeScene(scene, oldHeight, timing);
   return exit;
 }

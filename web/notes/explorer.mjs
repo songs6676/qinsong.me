@@ -1,14 +1,16 @@
 import { bilingual } from "../language.mjs";
 import { noteTree, folderName, SELECTED } from "./note-tree.mjs";
+import { appendHit, markTitle, searchKeys, searchStatus } from "./note-search.mjs";
 
-const folderOrder = new Map([[SELECTED, -1], ["Journal", 1], ["References", 2]]);
+const folderOrder = new Map([[SELECTED, -1], ["References", 1], ["Journal", 2]]);
 
 // Keep folder and search state in the explorer so readers keep their place when switching notes.
-export function createExplorer(orderedNotes, noteLink, preview) {
+export function createExplorer(orderedNotes, noteLink, preview, fullText, featured) {
   const explorer = document.querySelector("#world-explorer");
   const toggle = document.querySelector("#explorer-toggle");
   const panel = document.querySelector("#explorer-content");
   const search = document.querySelector("#note-search");
+  searchKeys(search, explorer);
   let currentId;
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") === "true";
@@ -18,6 +20,9 @@ export function createExplorer(orderedNotes, noteLink, preview) {
   search.addEventListener("input", () => {
     preview.close();
     drawExplorer();
+  });
+  window.addEventListener("site-language-change", () => {
+    if (filtering && currentId) drawExplorer();
   });
 
   // Searching opens matching paths temporarily. Keep the reader's own expansions intact.
@@ -29,8 +34,10 @@ export function createExplorer(orderedNotes, noteLink, preview) {
       expanded = new Set([...explorer.querySelectorAll("details[open]")].map((el) => el.dataset.path));
       treeScroll = explorer.scrollTop;
     }
-    filtering = !!search.value.trim();
-    const tree = noteTree(orderedNotes, search.value, currentId);
+    const result = fullText.query(search, drawExplorer);
+    filtering = !!result;
+    const entries = result ? orderedNotes.filter(([id, note]) => result.matches(id, note)) : orderedNotes;
+    const tree = noteTree(entries, "", currentId);
     function appendChildren(container, parent) {
       const folders = [...parent.folders].sort(
         ([a], [b]) => (folderOrder.get(a) ?? 0) - (folderOrder.get(b) ?? 0) || a.localeCompare(b, "zh-CN")
@@ -51,15 +58,23 @@ export function createExplorer(orderedNotes, noteLink, preview) {
         details.append(summary, children);
         container.append(details);
       }
-      for (const id of parent.notes) container.append(noteLink(id));
+      const series = parent.path === SELECTED && !filtering;
+      for (const id of series ? featured : parent.notes) {
+        const link = noteLink(id, true);
+        const hit = result?.hits.get(id);
+        if (result) markTitle(link.querySelector("span"), result.term);
+        if (hit) appendHit(link, hit, true);
+        if (series) link.href = link.hash + "/featured";
+        container.append(link);
+      }
     }
     const list = document.createDocumentFragment();
     if (!filtering) list.append(noteLink("index", true));
-    if (filtering && !tree.count) {
+    if (filtering && (!tree.count || result.failed)) {
       const p = document.createElement("p");
       p.className = "no-results";
       p.setAttribute("role", "status");
-      list.append(bilingual(p, "没有匹配的笔记", "No matching notes"));
+      list.append(bilingual(p, ...searchStatus(result)));
     }
     appendChildren(list, tree);
     explorer.replaceChildren(list);
