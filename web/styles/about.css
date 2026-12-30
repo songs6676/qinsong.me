@@ -55,6 +55,17 @@ html.field-cursor .favourite-cover {
 .about-copy p:last-child {
   margin-bottom: 0;
 }
+.site-updated {
+  width: fit-content;
+  margin: clamp(3rem, 8svh, 5rem) auto 0;
+  font: 0.8125rem/1.6 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--muted);
+  /* Keep the moving particles clear of the small text. */
+  background: var(--surface);
+  box-shadow: 0 0 1rem 0.55rem var(--surface);
+}
 :root[lang="en"] .intro-zh,
 :root[lang="zh-CN"] .intro-en {
   display: none;

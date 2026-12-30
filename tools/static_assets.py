@@ -1,7 +1,9 @@
 """Package the frontend separately from mutable articles and their index."""
 
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
@@ -13,6 +15,24 @@ STATIC = ("*.mjs", "phase.svg", "collections/*.mjs", "notes/*.mjs", "particles/*
           "styles/*.css", "theme/*.mjs", "covers/catalog.mjs", "covers/*.jpg",
           "vendor/quartz-graph/*.mjs", "vendor/quartz-graph/*.js", "vendor/quartz-graph/*-LICENSE.txt",
           "vendor/swarmalators/*.mjs", "vendor/swarmalators/LICENCE")
+
+
+def release_day(now=None):
+    """A release belongs to one calendar day in Beijing, wherever it is built."""
+    return (now or datetime.now(timezone.utc)).astimezone(timezone(timedelta(hours=8))).date()
+
+
+def stamp_release(path, day):
+    """Update only the footer. Keep the date readable without client-side JavaScript."""
+    month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()[day.month - 1]
+    tag = (f'<time id="release-date" datetime="{day.isoformat()}" '
+           f'data-en="{day.day} {month} {day.year}">{day.year} 年 {day.month} 月 {day.day} 日</time>')
+    html = path.read_text(encoding="utf-8")
+    updated, count = re.subn(r'<time id="release-date"[^>]*>[^<]*</time>', tag, html)
+    if count != 1:
+        raise ValueError("Expected exactly one release date in the homepage footer.")
+    if updated != html:
+        path.write_text(updated, encoding="utf-8", newline="\n")
 
 
 def bundle_assets(root, index):
@@ -62,11 +82,17 @@ def bundle_assets(root, index):
 
 if __name__ == "__main__":
     # Package the checked-in site only. Never pick up a local preview or vault.
+    import argparse
     from tempfile import mkdtemp
 
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Stamp the build with today's date in Beijing.")
+    args = parser.parse_args()
     OUTPUT.mkdir(exist_ok=True)
     destination = Path(mkdtemp(prefix="static-", dir=OUTPUT))
     html = bundle_assets(destination, (WEB / "index.html").read_text(encoding="utf-8"))
     (destination / "index.html").write_text(html, encoding="utf-8")
+    if args.release:
+        stamp_release(destination / "index.html", release_day())
     shutil.copytree(WEB / "workbench", destination / "workbench")
     print(destination)
