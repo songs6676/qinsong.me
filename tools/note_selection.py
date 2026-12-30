@@ -54,13 +54,15 @@ def website_body(data):
     return entry.body if entry is not None else None
 
 
-def website_category(relative, reference, journal=False):
-    # Keep the Quartz path stable for bookmarks, embeds and creation dates.
+def website_category(relative, reference, journal=False, *, source=None):
+    # Display folders can change without changing Quartz URLs or translation keys.
     default = PurePosixPath(relative).parent.as_posix()
     if journal:
         return "Journal"
     if reference is True:
         return "References"
+    if source and any(p.name == "Reflections" and p.parent.name == "Workbench" for p in source.parents):
+        return "Reflections"
     if default == "Journal" or (reference is False and default == "References"):
         return "Thoughts"
     return default

@@ -67,11 +67,12 @@ for (const width of [120, 222, 350]) {
     assert(Math.abs(Math.hypot(n.x - width/2, n.y - 124) - distance) < 1e-6);
   }
 }
-const categories = ["Thoughts", "Journal", "References"];
+const categories = ["Journal", "References", "Thoughts/Thought Experiments", "Reflections", "Thoughts"];
 const { groups } = noteNetwork(Object.fromEntries(categories.map((category) => [
   category, { category, related: [] },
 ])));
-for (const mode of ["day", "night"]) assert.equal(new Set(groups.map((g) => g[mode])).size, 3);
+assert.deepEqual(groups.map(g => g.name), ["Thoughts", "Reflections", "Thought Experiments", "References", "Journal"]);
+for (const mode of ["day", "night"]) assert.equal(new Set(groups.map((g) => g[mode])).size, categories.length);
 const graph = noteNetwork(workbench);
 assert.equal(graph.nodes.length, Object.keys(workbench).length);
 assert.equal(

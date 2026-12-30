@@ -25,6 +25,7 @@ from reading_index import reading_index
 
 DIST = LIBRARY
 HISTORY = OUTPUT / ".draft-history.json"
+# These are stable URL roots. Reflections keep their original Thoughts URLs.
 VISIBLE_FOLDERS = frozenset({"Thoughts", "Journal", "References"})
 IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
 BLOCKS = "h1,h2,h3,h4,h5,h6,p,li,pre,table,blockquote,svg,figure,details,hr"
@@ -244,7 +245,7 @@ SourceNote = namedtuple("SourceNote", "stat source_hash featured captions catego
 
 def is_brief(category, body):
     # Use the same length cue in both languages, based only on the visible source.
-    if category.split("/")[0] != "Thoughts":
+    if category.split("/")[0] not in {"Thoughts", "Reflections"}:
         return False
     length = len("".join(body.get_text().split()))
     return 0 < length <= 140
@@ -393,7 +394,7 @@ def build(images, files):
             captions.update(re.findall(r"(?<!!)\[([^\]\n]+)\]\([^)]+\)", text))
             source_files[relative] = SourceNote(
                 stat, sha256(body).hexdigest(), entry.featured, captions,
-                website_category(relative, entry.reference, entry.journal),
+                website_category(relative, entry.reference, entry.journal, source=path),
             )
             dest = contents / relative
             dest.parent.mkdir(parents=True, exist_ok=True)

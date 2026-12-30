@@ -1,16 +1,15 @@
+import { folderRank } from "./note-tree.mjs";
+
 // The list and graph share one colour per category. Positions never imply links.
 const styles = {
   Thoughts: [0.64, 0.45, "#cb6844", "#ff9e75"],
+  Reflections: [0.38, 0.34, "#7861ae", "#bea7ec"],
   "Thought Experiments": [0.56, 0.5, "#9b5173", "#e69cb9"],
   Journal: [0.36, 0.62, "#397d69", "#87c8ae"],
   Methods: [0.31, 0.68, "#8963b0", "#c6a5f1"],
   Problems: [0.25, 0.24, "#bc8a25", "#f3cc72"],
   Essays: [0.82, 0.77, "#b04772", "#fea6c8"],
 };
-
-// Keep the two filters together even when their note counts change.
-const order = ["Thoughts", "Thought Experiments", "References", "Journal"];
-const rank = name => order.includes(name) ? order.indexOf(name) : order.length;
 
 export function noteNetwork(notes) {
   const groups = new Map();
@@ -52,7 +51,7 @@ export function noteNetwork(notes) {
   for (const n of nodes) {
     n.activity = Math.exp(-Math.max(0, latest - n.modified) / (7 * 86400000)) || 0;
   }
-  const ordered = [...groups.values()].sort((a, b) => rank(a.name) - rank(b.name) || b.count - a.count);
+  const ordered = [...groups.values()].sort((a, b) => folderRank(a.name) - folderRank(b.name) || b.count - a.count);
   return { nodes, links, groups: ordered };
 }
 

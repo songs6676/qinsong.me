@@ -1,8 +1,15 @@
 export const SELECTED = "Selected Notes";
+const order = [SELECTED, "Thoughts", "Reflections", "Thought Experiments", "References", "Journal"];
+export function folderRank(name) {
+  const index = order.indexOf(name);
+  return index < 0 ? order.length : index;
+}
+
 const labels = new Map(
   Object.entries({
     [SELECTED]: "精选笔记",
     Thoughts: "思考",
+    Reflections: "感想",
     Journal: "日记",
     "Thought Experiments": "思想实验",
     Methods: "方法",
@@ -11,7 +18,6 @@ const labels = new Map(
     Sports: "运动",
     Basketball: "篮球",
     References: "参考",
-    Reflections: "感想",
   })
 );
 export const folderName = (name) => labels.get(name) ?? name;

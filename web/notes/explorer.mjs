@@ -1,8 +1,6 @@
 import { bilingual } from "../language.mjs";
-import { noteTree, folderName, SELECTED } from "./note-tree.mjs";
+import { noteTree, folderName, folderRank, SELECTED } from "./note-tree.mjs";
 import { appendHit, markTitle, searchKeys, searchStatus } from "./note-search.mjs";
-
-const folderOrder = new Map([[SELECTED, -1], ["References", 1], ["Journal", 2]]);
 
 // Keep folder and search state in the explorer so readers keep their place when switching notes.
 export function createExplorer(orderedNotes, noteLink, preview, fullText, featured) {
@@ -40,7 +38,7 @@ export function createExplorer(orderedNotes, noteLink, preview, fullText, featur
     const tree = noteTree(entries, "", currentId);
     function appendChildren(container, parent) {
       const folders = [...parent.folders].sort(
-        ([a], [b]) => (folderOrder.get(a) ?? 0) - (folderOrder.get(b) ?? 0) || a.localeCompare(b, "zh-CN")
+        ([a], [b]) => folderRank(a) - folderRank(b) || a.localeCompare(b, "zh-CN")
       );
       for (const [name, folder] of folders) {
         const details = document.createElement("details");

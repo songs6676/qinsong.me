@@ -31,6 +31,19 @@ assert.equal(noteTree(sample, "A/SPORTS").count, 1);
 assert.equal(noteTree(sample, "shoot").count, 1);
 assert.equal(noteTree(sample, "no such note").folders.size, 0);
 assert.equal(folderName("References"), "参考");
+assert.equal(folderName("Reflections"), "感想");
+const reflections = [
+  ["thoughts/a", { category: "Reflections", title: "A" }],
+  ["thoughts/b", { category: "Reflections", title: "B", featured: true }],
+  ["thoughts/c", { category: "Thoughts", title: "C" }],
+];
+for (const query of ["感想", "reflections"]) {
+  const result = noteTree(reflections, query, "thoughts/a");
+  assert.equal(result.count, 2);
+  assert.equal(result.folders.get("Reflections").current, true);
+  assert.deepEqual(result.folders.get("Reflections").notes, ["thoughts/a"]);
+  assert.deepEqual(result.folders.get("Selected Notes").notes, ["thoughts/b"]);
+}
 assert.equal(folderName("Journal"), "日记");
 assert(!tree.folders.has("Journal"));
 assert(!noteTree(sample, "shoot").folders.has("Journal"));

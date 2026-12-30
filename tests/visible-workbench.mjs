@@ -5,7 +5,7 @@ import notes from "../web/workbench/notes.mjs";
 const root = new URL("../web/workbench/", import.meta.url);
 const search = JSON.parse(readFileSync(new URL("search.json", root), "utf8"));
 assert.deepEqual(new Set(Object.keys(search)), new Set(Object.values(notes).map(n => n.file)));
-const folders = new Set(["Thoughts", "Journal", "References"]);
+const folders = new Set(["Thoughts", "Reflections", "Journal", "References"]);
 const files = new Set(),
   assets = new Set();
 for (const [id, note] of Object.entries(notes)) {

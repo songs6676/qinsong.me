@@ -362,7 +362,7 @@
   .graph-legend span { padding-left: 0.9rem; }
   #world-graph .quartz-graph-window { height: clamp(19rem, 56svh, 33rem); }
 }
-/* Keep Journal visible without scrolling. Search shares the first row. */
+/* Balance the last three categories on a second row beside the search control. */
 @media (max-width: 680px) {
   .index-filters:lang(en) {
     grid-area: 1 / 1 / 2 / -1;
@@ -370,24 +370,29 @@
     gap: 0 3.5vw;
   }
   .index-filters:lang(en)::after { content: ""; flex-basis: 100%; }
-  .index-filters:lang(en) button:has(.group-name) { order: 1; }
-  .index-filters:lang(en):has(button:nth-child(6)) button:nth-child(3) { order: 0; }
+  .index-filters:lang(en) button:has(.group-name):nth-last-child(-n+3) { order: 1; }
   #show-search:lang(en) { grid-area: 1 / 2; align-self: start; }
 }
-@media (min-width: 370px) and (max-width: 490px) {
+@media (680px < width <= 740px) {
+  .index-filters:lang(en):has(button:nth-child(7)) {
+    justify-content: space-between;
+    column-gap: 0.42rem;
+  }
+}
+@media (410px < width <= 520px) {
   .index-filters:lang(zh):has(button:nth-child(6)) {
     justify-content: space-between;
     column-gap: 0.42rem;
   }
 }
-@media (max-width: 369px) {
+@media (max-width: 410px) {
   .index-filters:lang(zh):has(button:nth-child(6)) {
     grid-area: 1 / 1 / 2 / -1;
     flex-wrap: wrap;
-    gap: 0 3.5vw;
+    gap: 0 6vw;
   }
   .index-filters:lang(zh):has(button:nth-child(6))::after { content: ""; flex-basis: 100%; }
-  .index-filters:lang(zh):has(button:nth-child(6)) button:has(.group-name) { order: 1; }
+  .index-filters:lang(zh):has(button:nth-child(6)) button:nth-last-child(-n+3) { order: 1; }
   .index-filters:lang(zh):has(button:nth-child(6)) + #show-search { grid-area: 1 / 2; align-self: start; }
 }
 @media (max-width: 400px) {
