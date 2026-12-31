@@ -8,8 +8,8 @@ export function folderRank(name) {
 const labels = new Map(
   Object.entries({
     [SELECTED]: "精选笔记",
-    Thoughts: "思考",
-    Reflections: "感想",
+    Thoughts: "看世界",
+    Reflections: "看自己",
     Journal: "日记",
     "Thought Experiments": "思想实验",
     Methods: "方法",

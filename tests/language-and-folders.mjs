@@ -31,13 +31,19 @@ assert.equal(noteTree(sample, "A/SPORTS").count, 1);
 assert.equal(noteTree(sample, "shoot").count, 1);
 assert.equal(noteTree(sample, "no such note").folders.size, 0);
 assert.equal(folderName("References"), "参考");
-assert.equal(folderName("Reflections"), "感想");
+assert.equal(folderName("Thoughts"), "看世界");
+assert.equal(folderName("Reflections"), "看自己");
 const reflections = [
   ["thoughts/a", { category: "Reflections", title: "A" }],
   ["thoughts/b", { category: "Reflections", title: "B", featured: true }],
   ["thoughts/c", { category: "Thoughts", title: "C" }],
 ];
-for (const query of ["感想", "reflections"]) {
+for (const query of ["看世界", "thoughts"]) {
+  const result = noteTree(reflections, query);
+  assert.equal(result.count, 1);
+  assert.deepEqual(result.folders.get("Thoughts").notes, ["thoughts/c"]);
+}
+for (const query of ["看自己", "reflections"]) {
   const result = noteTree(reflections, query, "thoughts/a");
   assert.equal(result.count, 2);
   assert.equal(result.folders.get("Reflections").current, true);
@@ -71,7 +77,7 @@ assert(!noteTree([journals[2]], "").folders.has("Journal"));
 const bilingualPaths = [
   ["id", { category: "Thoughts/Thought Experiments", title: "红绿色盲", titleEn: "Red–Green Color Blindness" }],
 ];
-for (const query of ["思想实验", "思考/思想实验", "thought experiments", "红绿", "color blindness"]) {
+for (const query of ["思想实验", "看世界/思想实验", "thought experiments", "红绿", "color blindness"]) {
   assert.equal(noteTree(bilingualPaths, query).count, 1);
 }
 
