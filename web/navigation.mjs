@@ -1,5 +1,3 @@
-import { clearHeadings } from "./language-motion.mjs";
-
 const toggle = document.getElementById("menu-toggle");
 const menu = document.getElementById("site-menu");
 const language = document.getElementById("language-toggle");
@@ -7,7 +5,6 @@ const links = document.getElementById("social-links");
 const mobile = matchMedia("(max-width:690px)");
 
 function setOpen(open) {
-  if (!open) clearHeadings();
   toggle.setAttribute("aria-expanded", String(open));
   menu.inert = mobile.matches && !open;
   if (open) menu.scrollTop = 0;
@@ -49,14 +46,9 @@ window.addEventListener("site-language-change", () => { translatedY = scrollY; }
 window.addEventListener("scroll", () => {
   if (translatedY === scrollY) return;
   translatedY = undefined;
-  clearHeadings();
   close();
 }, { passive: true });
-window.addEventListener("resize", clearHeadings);
-window.addEventListener("site-view-change", () => {
-  clearHeadings();
-  close();
-});
+window.addEventListener("site-view-change", close);
 mobile.addEventListener("change", syncWidth);
 syncWidth();
 

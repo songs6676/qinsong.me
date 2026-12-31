@@ -1,4 +1,4 @@
-import { clearHeadings, createGlobeTurn, turnHeadings } from "./language-motion.mjs";
+import { createGlobeTurn } from "./language-motion.mjs";
 
 // URL previews do not override the reader's saved choice.
 export function chooseLanguage(preferences, requested, saved) {
@@ -125,16 +125,16 @@ export function initLanguage() {
     fades = [];
   }
 
-  // Short headings turn separately. Only the visible body copy fades.
+  // Fade visible text together, leaving the globe, active tab underline and artwork in place.
   function fadeText(from, to, duration) {
     const copy = document.querySelectorAll(
-      "#about-hello, #about-topics, #view-all span[data-en], .work-caption, " +
-        "#collection-view [data-localize]:not([data-en-label], .work-art, h1), " +
-        "#world-view [data-localize]:not([data-en-label], #world-graph, .world-heading h1)"
+      ".primary [data-en], #about-view [data-en], #about-hello, #about-topics, .work-caption, " +
+        "#collection-view [data-localize]:not([data-en-label], .work-art), " +
+        "#world-view [data-localize]:not([data-en-label], #world-graph), .translation-credit"
     );
     const visible = Array.from(copy).filter(el => {
       const box = el.getBoundingClientRect();
-      return box.width && box.top < innerHeight && box.bottom > 0;
+      return box.width > 1 && box.top < innerHeight && box.bottom > 0 && !el.closest("[inert]");
     });
     return visible.map(el => el.animate({ opacity: [from, to] }, {
       id: "language-fade", duration, easing: to === 1 ? "ease-out" : "ease-in", fill: "forwards",
@@ -146,7 +146,6 @@ export function initLanguage() {
     const animate = !reduceMotion.matches && !document.hidden && !!button.animate &&
       url.searchParams.get("langMotion") !== "none";
     turnGlobe(next, animate);
-    clearHeadings();
     stopFades();
     // Two taps during fade-out cancel each other before the text changes.
     if (next === t("zh", "en")) return;
@@ -156,7 +155,7 @@ export function initLanguage() {
     }
     function replace() {
       stopFades();
-      turnHeadings(sync);
+      sync();
       fades = fadeText(0, 1, 150);
       if (fades.length) fades[0].onfinish = stopFades;
     }
@@ -183,7 +182,6 @@ export function initLanguage() {
     if (requested === previous) return;
     requested = previous;
     // The route transition already animates the incoming page.
-    clearHeadings();
     stopFades();
     sync();
   });

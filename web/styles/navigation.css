@@ -144,18 +144,6 @@ body[data-view="about"] .primary::before {
   align-self: center;
   padding: 0;
 }
-.language-roll {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 21;
-  overflow: hidden;
-}
-.language-roll span span {
-  position: absolute;
-  top: 0;
-  transform-origin: center;
-}
 .email-contact {
   position: relative;
   display: flex;
