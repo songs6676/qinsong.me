@@ -29,7 +29,12 @@ export function createExplorer(orderedNotes, noteLink, preview, fullText, featur
   let treeScroll = 0;
   function drawExplorer() {
     if (!filtering && explorer.childElementCount) {
-      expanded = new Set([...explorer.querySelectorAll("details[open]")].map((el) => el.dataset.path));
+      const opened = new Set([...explorer.querySelectorAll("details[open]")].map(el => el.dataset.path));
+      // Following a citation should only open its folder for the duration of that visit.
+      if (!expanded.has("References") && explorer.querySelector('details[data-path="References"] a[aria-current]')) {
+        opened.delete("References");
+      }
+      expanded = opened;
       treeScroll = explorer.scrollTop;
     }
     const result = fullText.query(search, drawExplorer);

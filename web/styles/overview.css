@@ -374,7 +374,7 @@
   #show-search:lang(en) { grid-area: 1 / 2; align-self: start; }
 }
 @media (680px < width <= 740px) {
-  .index-filters:lang(en):has(button:nth-child(7)) {
+  .index-filters:lang(en) {
     justify-content: space-between;
     column-gap: 0.42rem;
   }

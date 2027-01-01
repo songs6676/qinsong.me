@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { noteNetwork, placeNotes, placeNeighbors, noteAppearance } from "../web/notes/note-layout.mjs";
+import { noteNetwork, overviewSections, placeNotes, placeNeighbors, noteAppearance } from "../web/notes/note-layout.mjs";
 import workbench from "../web/workbench/notes.mjs";
 
 const note = (related, modified) => ({ related, modified, category: "Projects/Ideas" });
@@ -67,12 +67,28 @@ for (const width of [120, 222, 350]) {
     assert(Math.abs(Math.hypot(n.x - width/2, n.y - 124) - distance) < 1e-6);
   }
 }
-const categories = ["Journal", "References", "Thoughts/Thought Experiments", "Reflections", "Thoughts"];
+const categories = ["Journal", "References", "Thoughts/Thought Experiments", "Reflections", "Thoughts", "Technical"];
 const { groups } = noteNetwork(Object.fromEntries(categories.map((category) => [
   category, { category, related: [] },
 ])));
-assert.deepEqual(groups.map(g => g.name), ["Thoughts", "Reflections", "Thought Experiments", "References", "Journal"]);
+assert.deepEqual(groups.map(g => g.name), ["Thoughts", "Technical", "Reflections", "Journal", "Thought Experiments", "References"]);
 for (const mode of ["day", "night"]) assert.equal(new Set(groups.map((g) => g[mode])).size, categories.length);
+
+// A reference can have an old Thoughts URL. Only its display category matters.
+const library = {
+  "thoughts/qualia": { category: "References", related: [], modified: "2027-01-02" },
+  article: { category: "Thoughts", related: ["thoughts/qualia"], featured: true, modified: "2027-01-01" },
+  entry: { category: "Journal", title: "2026-12-30", related: [], modified: "2027-01-03" },
+};
+const network = noteNetwork(library);
+const sections = overviewSections(network, library);
+assert.deepEqual(sections.categories.map(g => g.name), ["Thoughts", "Journal"]);
+assert.deepEqual(sections.timeline.map(n => n.id), ["article", "entry"]);
+assert.deepEqual(sections.featured.map(n => n.id), ["article"]);
+assert.deepEqual(sections.all.map(n => n.id), ["thoughts/qualia", "article", "entry"]);
+assert.equal(network.links.length, 1);
+assert(network.nodes[1].neighbors.has(network.nodes[0]));
+
 const graph = noteNetwork(workbench);
 assert.equal(graph.nodes.length, Object.keys(workbench).length);
 assert.equal(

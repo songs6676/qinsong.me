@@ -39,7 +39,9 @@ python -X utf8 tools/preview.py --port 4188
 
 The [local preview](http://127.0.0.1:4188/#about) watches for edits. The [exporter](tools/publish_notes.py) renders [selected notes](tools/note_selection.py) with Quartz and writes the index and articles to `output/reader/workbench/`. The published files in `web/` stay untouched.
 
-- To use your own vault, set `QINSONG_VAULT` to its path outside this repository before starting the preview. Only notes with `website: true` appear on the site. Use `website_journal: true` for Journal or `website_reference: true` for References. Journal takes precedence if both are set. Use `featured: true` to list a note under Selected Notes and mark its graph node with a ring.
+- Set `QINSONG_VAULT` to a vault outside this repository before starting the preview. Only notes with `website: true` appear on the site. Notes in `Workbench/Projects/` appear under Technical and those in `Workbench/Reflections/` under Reflections.
+- Use `website_journal: true` for Journal or `website_reference: true` for References. These override the folder, with Journal taking priority. References stay out of the timeline but remain available through links, search, the graph and the article directory.
+- Use `featured: true` to list a note under Selected Notes and mark its graph node with a ring.
 - About reads [two separate outlines](content/example/Workbench/Projects/qinsong.me/). Put approved images in `content/Assets/`.
 - For an external vault, put translations in `output/notes.en.json` using [this format](content/notes.en.json). Check `output/pending-translations.json` for missing passages. Keep `output/` private.
 

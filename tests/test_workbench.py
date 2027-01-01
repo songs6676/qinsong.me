@@ -48,12 +48,13 @@ class WorkbenchTest(unittest.TestCase):
         self.assertEqual(excerpt("<p>A good theory explains a lot. Next sentence.</p>", True),
                          "A good theory explains a lot.")
 
-    def test_brief_is_based_on_visible_text_in_thoughts(self):
+    def test_brief_is_based_on_visible_text(self):
         def brief(text, category="Thoughts"):
             return publish_notes.is_brief(category, BeautifulSoup(text, "html.parser"))
 
         self.assertTrue(brief('<a href="' + "x" * 150 + '">短记</a>', "Thoughts/Thought Experiments"))
         self.assertTrue(brief("A quick reflection", "Reflections"))
+        self.assertTrue(brief("A circuit test", "Technical"))
         self.assertTrue(brief("<p>" + "字 " * 140 + "</p>"))
         self.assertFalse(brief("字" * 141))
         self.assertFalse(brief("<li> </li>"))
@@ -194,29 +195,32 @@ class WorkbenchTest(unittest.TestCase):
         self.assertEqual(category("References/Note.md", None), "References")
         self.assertEqual(category("Thoughts/Thought Experiments/Note.md", False), "Thoughts/Thought Experiments")
 
-    def test_reflections_follow_the_folder_but_preserve_the_note_url(self):
+    def test_workbench_categories_follow_folders_but_preserve_the_note_url(self):
         with TemporaryDirectory() as temp:
             vault = Path(temp).resolve()
             selection = note_selection.WebsiteSelection(vault)
             thought = vault / "Workbench/Thoughts/Note.md"
-            reflection = vault / "Workbench/Reflections/Nested/Note.md"
             thought.parent.mkdir(parents=True)
-            reflection.parent.mkdir(parents=True)
-            (reflection.parent / "Draft.md").write_text("---\nwebsite: false\n---\nDraft")
             thought.write_text("---\nwebsite: true\nfeatured: true\n---\nNote")
             route = "Thoughts/Note.md"
             self.assertEqual(selection.scan(), {route: thought})
-            thought.rename(reflection)
-            self.assertEqual(selection.scan(), {route: reflection})
             category = note_selection.website_category
-            for flag in (None, False):
-                self.assertEqual(category(route, flag, source=reflection), "Reflections")
-            self.assertEqual(category(route, True, source=reflection), "References")
-            self.assertEqual(category(route, True, True, source=reflection), "Journal")
-            for folder in ("Workbench/Reflections about", "Other/Reflections", "Workbench/Thoughts"):
+            for folder, expected in (("Reflections/Nested", "Reflections"), ("Projects", "Technical"),
+                                     ("Projects/Finished/Example", "Technical")):
+                moved = vault / "Workbench" / folder / thought.name
+                moved.parent.mkdir(parents=True)
+                (moved.parent / "Draft.md").write_text("---\nwebsite: false\nfeatured: true\n---\nDraft")
+                thought.rename(moved)
+                self.assertEqual(selection.scan(), {route: moved})
+                for flag in (None, False):
+                    self.assertEqual(category(route, flag, source=moved), expected)
+                self.assertEqual(category(route, True, source=moved), "References")
+                self.assertEqual(category(route, True, True, source=moved), "Journal")
+                moved.rename(thought)
+                self.assertEqual(selection.scan(), {route: thought})
+            for folder in ("Workbench/Reflections about", "Other/Reflections", "Workbench/Thoughts",
+                           "Workbench/Projects archive", "Other/Projects", "Workbench/Thoughts/Projects"):
                 self.assertEqual(category(route, None, source=vault / folder / "Note.md"), "Thoughts")
-            reflection.rename(thought)
-            self.assertEqual(selection.scan(), {route: thought})
 
     def test_journal_checkbox_only_controls_group(self):
         entry = note_selection.website_entry

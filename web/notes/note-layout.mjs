@@ -1,7 +1,8 @@
-import { folderRank } from "./note-tree.mjs";
+import { folderRank, readingDate } from "./note-tree.mjs";
 
 // The list and graph share one colour per category. Positions never imply links.
 const styles = {
+  Technical: [0.64, 0.65, "#aa791d", "#e9c16e"],
   Thoughts: [0.64, 0.45, "#cb6844", "#ff9e75"],
   Reflections: [0.38, 0.34, "#7861ae", "#bea7ec"],
   "Thought Experiments": [0.56, 0.5, "#9b5173", "#e69cb9"],
@@ -53,6 +54,16 @@ export function noteNetwork(notes) {
   }
   const ordered = [...groups.values()].sort((a, b) => folderRank(a.name) - folderRank(b.name) || b.count - a.count);
   return { nodes, links, groups: ordered };
+}
+
+// References stay in search and on the graph, but have no timeline or filter of their own.
+export function overviewSections({ nodes, groups }, notes) {
+  const timestamp = node => Date.parse(readingDate(notes[node.id]));
+  const all = [...nodes].sort((a, b) => timestamp(b) - timestamp(a));
+  const timeline = all.filter(node => node.group.name !== "References");
+  const featured = all.filter(node => node.featured);
+  const categories = groups.filter(group => group.name !== "References");
+  return { all, timeline, featured, categories };
 }
 
 // All views use the full degree of a note, even if some neighbours are

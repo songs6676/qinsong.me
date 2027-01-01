@@ -3,7 +3,7 @@ import { noteHref } from "../navigation.mjs";
 import { bindNoteTitle } from "./article.mjs";
 import { folderName, readingDate } from "./note-tree.mjs";
 import { appendHit, markTitle, searchKeys, searchStatus } from "./note-search.mjs";
-import { noteNetwork } from "./note-layout.mjs";
+import { noteNetwork, overviewSections } from "./note-layout.mjs";
 import { startFlight, endFlight } from "./note-lens.mjs";
 import { listGeometry, moveMarkers, screenPoints } from "./index-motion.mjs";
 import { createQuartzGraph } from "./quartz-graph.mjs";
@@ -95,27 +95,27 @@ export function createOverview(root, notes, preview, fullText) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const network = noteNetwork(notes);
   const graph = createQuartzGraph(map, notes, network, preview);
-  const timestamp = node => Date.parse(readingDate(notes[node.id]));
-  const ordered = [...network.nodes].sort((a, b) => timestamp(b) - timestamp(a));
-  const featured = ordered.filter(node => node.featured).map(node => node.id);
-  const featuredOnly = { zh: "精选", en: "Featured", match: n => n.featured };
-  const allNotes = { zh: "全部", en: "All", match: () => true };
-  let selection = ordered, selected = allNotes, mapOpen = false;
+  const { all, timeline, featured, categories } = overviewSections(network, notes);
+  const allNotes = { zh: "全部", en: "All", nodes: all };
+  const featuredOnly = { zh: "精选", en: "Featured", nodes: featured };
+  let selected = allNotes, mapOpen = false, result;
+  let selection = all, rows = timeline;
   let listTop = 0, restoreTop = 0, stopMotion, leaving;
 
   const options = [
-    featuredOnly,
     allNotes,
-    ...network.groups.map(group => ({
-      zh: folderName(group.name), en: group.name, group, match: n => n.group === group,
+    featuredOnly,
+    ...categories.map(group => ({
+      zh: folderName(group.name), en: group.name, group, nodes: all.filter(n => n.group === group),
     })),
-  ].filter(option => option === allNotes || ordered.some(option.match));
+  ].filter(option => option === allNotes || option.nodes.length);
 
   for (const option of options) {
     const button = document.createElement("button");
     button.type = "button";
     const count = document.createElement("small");
-    count.textContent = ordered.filter(option.match).length;
+    count.textContent = option.nodes.length;
+    option.count = count;
     const label = bilingual(document.createElement("span"), option.zh, option.en);
     if (option.group) {
       label.className = "group-name";
@@ -146,7 +146,9 @@ export function createOverview(root, notes, preview, fullText) {
 
   function present() {
     updateLabel();
-    toggle.disabled = !ordered.length;
+    toggle.disabled = !all.length;
+    allNotes.count.textContent = mapOpen || result ? all.length : timeline.length;
+    empty.hidden = (mapOpen ? selection : rows).length > 0 && !result?.failed;
     list.hidden = mapOpen;
     if (mapOpen && selection.length) graph.show(selection);
     else graph.hide(selection);
@@ -156,15 +158,16 @@ export function createOverview(root, notes, preview, fullText) {
     preview.close();
     cancelMotion();
     listTop = 0;
-    const result = fullText.query(search, refresh);
-    selection = ordered.filter(n => selected.match(n) && (!result || result.matches(n.id, notes[n.id])));
-    if (result) selection.sort(result.compare);
+    result = fullText.query(search, refresh);
+    selection = result
+      ? selected.nodes.filter(n => result.matches(n.id, notes[n.id])).sort(result.compare)
+      : selected.nodes;
+    rows = selected === allNotes && !result ? timeline : selection;
     Array.from(filters.children).forEach((button, i) =>
       button.setAttribute("aria-pressed", String(options[i] === selected))
     );
-    empty.hidden = selection.length > 0 && !result?.failed;
     bilingual(empty, ...searchStatus(result));
-    renderList(list, selection, notes, result, selected === featuredOnly);
+    renderList(list, rows, notes, result, selected === featuredOnly);
     if (!root.hidden) present();
   }
 
@@ -184,7 +187,7 @@ export function createOverview(root, notes, preview, fullText) {
   });
 
   function geometry() {
-    return mapOpen ? graph.capture() : listGeometry(list, selection);
+    return mapOpen ? graph.capture() : listGeometry(list, rows);
   }
 
   function switchView() {
@@ -238,7 +241,7 @@ export function createOverview(root, notes, preview, fullText) {
   });
 
   return {
-    featured,
+    featured: featured.map(node => node.id),
     get searching() { return !!search.value.trim(); },
     show(enteringWorld, anchor) {
       root.hidden = false;

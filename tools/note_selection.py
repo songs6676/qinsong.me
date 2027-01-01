@@ -8,6 +8,7 @@ from typing import NamedTuple
 import yaml
 
 # Only opt-in Markdown can reach Quartz. Routing decides placement, never eligibility.
+WORKBENCH_CATEGORIES = {"Projects": "Technical", "Reflections": "Reflections"}
 FRONTMATTER = re.compile(rb"\A(?:\xef\xbb\xbf)?---[ \t]*\r?\n(.*?)^---[ \t]*\r?$(?:\n)?", re.M | re.S)
 
 
@@ -61,8 +62,10 @@ def website_category(relative, reference, journal=False, *, source=None):
         return "Journal"
     if reference is True:
         return "References"
-    if source and any(p.name == "Reflections" and p.parent.name == "Workbench" for p in source.parents):
-        return "Reflections"
+    if source:
+        for folder in source.parents:
+            if folder.parent.name == "Workbench" and folder.name in WORKBENCH_CATEGORIES:
+                return WORKBENCH_CATEGORIES[folder.name]
     if default == "Journal" or (reference is False and default == "References"):
         return "Thoughts"
     return default

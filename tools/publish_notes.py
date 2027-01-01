@@ -25,7 +25,7 @@ from reading_index import reading_index
 
 DIST = LIBRARY
 HISTORY = OUTPUT / ".draft-history.json"
-# These are stable URL roots. Reflections keep their original Thoughts URLs.
+# Display categories can change without exposing project paths or breaking old URLs.
 VISIBLE_FOLDERS = frozenset({"Thoughts", "Journal", "References"})
 IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
 BLOCKS = "h1,h2,h3,h4,h5,h6,p,li,pre,table,blockquote,svg,figure,details,hr"
@@ -245,7 +245,7 @@ SourceNote = namedtuple("SourceNote", "stat source_hash featured captions catego
 
 def is_brief(category, body):
     # Use the same length cue in both languages, based only on the visible source.
-    if category.split("/")[0] not in {"Thoughts", "Reflections"}:
+    if category.split("/")[0] not in {"Technical", "Thoughts", "Reflections"}:
         return False
     length = len("".join(body.get_text().split()))
     return 0 < length <= 140
